@@ -34,6 +34,8 @@
     <link rel="stylesheet" href="css/android.css">
     <!-- 4.9.0: меню Настроек, «страницы вместо блоков», блок баланса только на Стене (подключается последним; «Windows 95_Пуск» не затрагивает) -->
     <link rel="stylesheet" href="css/pages.css">
+    <!-- 4.18.0: «Экспериментальные функции» (новый интерфейс по переключателям): правила действуют только при классах exp-* на <html> -->
+    <link rel="stylesheet" href="css/experimental.css">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
@@ -551,6 +553,11 @@
                     <!-- Здесь js/quotes.js рисует окна: «Мои котировки», «Технологии США», «Казахстан», «Мировые компании» -->
                 </div>
 
+                <!-- ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ (js/experimental.js рисует содержимое) -->
+                <div id="experimental" class="tab" style="display:none;">
+                    <div id="exp-root"></div>
+                </div>
+
                 <!-- НАСТРОЙКИ -->
                 <div id="settings" class="tab" style="display:none;">
                     <!-- 4.15.0: «Помощь» — самый верхний пункт Настроек: инструкции с картинками, подсказки, «Что нового» (js/help.js) -->
@@ -798,7 +805,14 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.17.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.18.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Новый пункт меню «Экспериментальные функции»: пять идей нового интерфейса, каждая включается отдельным переключателем. Выключили — всё как раньше, старый вид полностью сохранён.</li>
+                                    <li>1. Главный баланс: крупное число, полоса «потрачено сегодня из лимита», погода и курсы — под кнопкой «i». 2. Быстрая запись: сумма, клавиатура, лента категорий и две широкие кнопки «Расход» и «Доход». 3. Лёгкая история: свайп влево — удалить, вправо — изменить, поиск и фильтры. 4. Нижняя панель с кнопкой «+» и пунктом «Ещё». 5. Статистика: период и главный график, калькулятор и «Мой банк» — в окне; единые отступы и шрифты цифр.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.17.0 «Экстра»</h4>
                                 <ul>
                                     <li>Перед сохранением Excel или PDF открывается окно выбора: период (сегодня, 3 дня, неделя, 2 недели, месяц, 3 месяца, год, всё время или свои даты) и категории с подкатегориями кнопками — по умолчанию выбраны все, можно оставить любое количество. Показано, сколько записей попадёт в файл; из этого же окна можно сохранить и Excel, и PDF.</li>
                                     <li>В имени файла — даты периода, в заголовке PDF — период и пометка, если выбраны не все категории. Выбранный период запоминается.</li>
@@ -1164,7 +1178,7 @@
                     </div>
 
                     <!-- 4.6.0: название версии и год обновления — самое последнее в Настройках (js/script.js подставляет значения из js/admin.js) -->
-                    <p class="app-footer" id="app-footer"><span class="app-brand" data-i18n-skip><img src="images/logo.png" alt="" class="app-logo" onerror="this.style.display='none'"><b>Money Pro</b></span>My Money · версия <b id="app-footer-ver">4.17.0</b> «<span id="app-footer-name">Экстра</span>» · обновлено в <b id="app-footer-year">2026</b> году</p>
+                    <p class="app-footer" id="app-footer"><span class="app-brand" data-i18n-skip><img src="images/logo.png" alt="" class="app-logo" onerror="this.style.display='none'"><b>Money Pro</b></span>My Money · версия <b id="app-footer-ver">4.18.0</b> «<span id="app-footer-name">Экстра</span>» · обновлено в <b id="app-footer-year">2026</b> году</p>
                 </div>
             </main>
         </div>
@@ -1215,6 +1229,8 @@
     <script src="js/admin.js"></script>
     <script src="js/script.js"></script>
     <script src="js/welcome.js"></script>
+    <!-- 4.18.0: «Экспериментальные функции» (подключается после script.js) -->
+    <script src="js/experimental.js"></script>
     <!-- 4.5: тема «Windows 95_Пуск» — значки и рабочий стол; идёт после script.js, подменяет showTab только пока тема выбрана -->
     <script src="js/desk95-icons.js"></script>
     <script src="js/desk95.js"></script>

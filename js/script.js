@@ -1433,6 +1433,7 @@ const MENU_ITEMS = [
     { id: 'wishlist', icon: 'star', label: 'Цели' },
     { id: 'quotes', icon: 'candlestick_chart', label: 'Котировки' },
     { id: 'prices', icon: 'sell', label: 'Цены' },
+    { id: 'experimental', icon: 'science', label: 'Экспериментальные функции' }, // 4.18.0: js/experimental.js
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
 const MENU_KEY = 'finance_menu';
@@ -1440,7 +1441,7 @@ let currentTabId = 'transactions';
 let currentNavId = 'transactions'; // выбранный пункт меню: id раздела или pg:<id блока>
 
 // 4.10.0: в режиме «страницы вместо блоков» (js/pages.js) в меню остаются эти три раздела и блоки-страницы, выбранные в Настройках
-const PAGES_MENU_BASE = ['transactions', 'wall', 'settings'];
+const PAGES_MENU_BASE = ['transactions', 'wall', 'experimental', 'settings'];
 function menuPagesMode() { return typeof pagesActive === 'function' && pagesActive(); }
 
 function getMenuState() {
