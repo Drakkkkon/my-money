@@ -38,9 +38,6 @@ html[data-w95="mono"] body .export-sheet {
 html[data-w95="mono"] body .export-sheet-overlay {
     background: repeating-conic-gradient(#000 0 25%, transparent 0 100%) 0 0 / 3px 3px !important;
 }
-/* Блок баланса внутри шапки — не отдельное окно */
-html[data-w95="mono"] body header .balance-card { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
-
 /* Заголовок окна: шесть горизонтальных полосок, название по центру на белом, квадратики по краям */
 html[data-w95="mono"] body .card > h3,
 html[data-w95="mono"] body .header-top,
@@ -233,8 +230,6 @@ html[data-w95="mono"] body input[type="range"]::-webkit-slider-thumb {
 }
 
 /* ---------- Вдавленные панели и списки: просто белые с рамкой ---------- */
-html[data-w95="mono"] body .balance-main,
-html[data-w95="mono"] body .balance-info,
 html[data-w95="mono"] body #tx-list,
 html[data-w95="mono"] body #subs-list,
 html[data-w95="mono"] body #salary-list,
@@ -254,7 +249,6 @@ html[data-w95="mono"] body .google-avatar {
     border: 1px solid #000 !important;
     box-shadow: none !important;
 }
-html[data-w95="mono"] body .balance-main .limits, html[data-w95="mono"] body .balance-info .info-lines { border-top: 1px dotted #000; }
 html[data-w95="mono"] body .date-group-header {
     background: #fff !important; box-shadow: none !important;
     border: none !important; border-top: 1px solid #000 !important; border-bottom: 1px solid #000 !important;

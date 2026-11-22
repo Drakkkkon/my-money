@@ -59,7 +59,6 @@ html[data-w95="aero"] body .theme-folder-panel {
     box-shadow: var(--aero-window-shadow) !important;
     padding: 0 14px 14px !important;
 }
-html[data-w95="aero"] body header .balance-card { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-w95="aero"] body .export-sheet-overlay { background: rgba(0, 10, 25, .3) !important; }
 html[data-w95="aero"] body .card.is-maximized { border-radius: 0 !important; }
 
@@ -252,8 +251,6 @@ html[data-w95="aero"] body input[type="range"]::-webkit-slider-thumb { -webkit-a
 html[data-w95="aero"] body input[type="color"] { border: 1px solid #707070 !important; border-radius: 3px !important; background: var(--aero-btn) !important; box-shadow: none !important; }
 
 /* ---------- Панели и списки ---------- */
-html[data-w95="aero"] body .balance-main,
-html[data-w95="aero"] body .balance-info,
 html[data-w95="aero"] body #tx-list,
 html[data-w95="aero"] body #subs-list,
 html[data-w95="aero"] body #salary-list,
@@ -280,7 +277,6 @@ html[data-w95="aero"] body .import-drop {
 }
 html[data-w95="aero"] body .theme-swatch-desk { background-color: var(--w95-desktop) !important; }
 html[data-w95="aero"] body .import-drop { border-style: dashed !important; border-color: #7da2ce !important; }
-html[data-w95="aero"] body .balance-main .limits, html[data-w95="aero"] body .balance-info .info-lines { border-top-color: #e2e2e2; }
 html[data-w95="aero"] body .date-group-header {
     background: linear-gradient(to right, #c4d6ee, rgba(196, 214, 238, 0)) left bottom / 100% 1px no-repeat !important;
     box-shadow: none !important; border: none !important;

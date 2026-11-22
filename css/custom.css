@@ -43,7 +43,6 @@ html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .tx-container > 
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body header,
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .export-sheet,
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .theme-folder-panel { background: var(--w95-face) !important; }
-html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body header .balance-card { background: transparent !important; }
 
 /* Поля ввода и списки */
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body input:not([type="hidden"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -52,8 +51,6 @@ html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body select { backgr
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #tx-list,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #subs-list,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #salary-list,
-html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .balance-main,
-html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .balance-info,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .kpi,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .chart-box,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .calc-display,

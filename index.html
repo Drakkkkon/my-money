@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="css/v46.css">
     <!-- 4.8.0: тема «Android» (Material 3 Expressive, пять вариантов): действует только при html[data-w95="android"] -->
     <link rel="stylesheet" href="css/android.css">
-    <!-- 4.9.0: меню Настроек, «страницы вместо блоков», блок баланса только на Стене (подключается последним; «Windows 95_Пуск» не затрагивает) -->
+    <!-- 4.9.0: меню Настроек, «страницы вместо блоков» (блок «Текущий баланс» убран в 4.19.0; подключается последним; «Windows 95_Пуск» не затрагивает) -->
     <link rel="stylesheet" href="css/pages.css">
     <!-- 4.18.0: «Экспериментальные функции» (новый интерфейс по переключателям): правила действуют только при классах exp-* на <html> -->
     <link rel="stylesheet" href="css/experimental.css">
@@ -122,27 +122,6 @@
                     <div class="mobile-logo-title">
                         <img src="images/logo.png" alt="Logo" class="app-logo" onerror="this.style.display='none'">
                         <h2 class="mobile-title">Money Pro</h2>
-                    </div>
-                </div>
-                <div class="card balance-card">
-                    <div class="balance-grid">
-                        <div class="balance-main">
-                            <p class="balance-label">Текущий баланс</p>
-                            <h3 id="balance">0 ₸</h3>
-                            <div class="limits">
-                                <p>Дневной лимит: <strong id="daily-limit-display">Не установлен</strong></p>
-                                <p>Копилка: <strong id="savings">0 ₸</strong></p>
-                            </div>
-                        </div>
-                        <div class="balance-info" aria-live="polite">
-                            <p class="balance-label" id="hdr-date">Сегодня</p>
-                            <h3 id="hdr-time">--:--</h3>
-                            <div class="info-lines">
-                                <p id="hdr-weather"><span class="material-icons" aria-hidden="true">thermostat</span> загрузка…</p>
-                                <p id="hdr-rates" class="rates"><span class="rate-note">курсы загружаются…</span></p>
-                                <p id="hdr-quote" class="hdr-quote"></p>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </header>
@@ -542,7 +521,7 @@
                 <div id="quotes" class="tab" style="display:none;">
                     <div class="card card-wide quotes-info-card" id="quotes-info-card">
                         <h3><span class="material-icons">candlestick_chart</span> Котировки акций</h3>
-                        <p class="hint">Цены акций популярных компаний и ваших компаний. <span class="material-icons inline-icon">push_pin</span> — показывать в блоке баланса, <span class="material-icons inline-icon">wb_twilight</span> — на заставке (до 3). Кнопка «+ Добавить компанию» ищет любую компанию мира.</p>
+                        <p class="hint">Цены акций популярных компаний и ваших компаний. <span class="material-icons inline-icon">wb_twilight</span> — показывать на заставке (до 3). Кнопка «+ Добавить компанию» ищет любую компанию мира.</p>
                         <p class="hint quotes-status" id="quotes-status" aria-live="polite"></p>
                         <div class="btn-group">
                             <button type="button" class="btn-primary" onclick="fetchQuotes(undefined, { force: true })"><span class="material-icons">refresh</span> Обновить</button>
@@ -805,7 +784,15 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.18.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.19.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Блок «Текущий баланс» убран полностью: из шапки и со «Стены». Вместе с ним в шапке больше нет даты, времени, погоды, курсов валют и котировки акции; погода и котировки остались на экране приветствия, курсы по-прежнему работают в конвертере валют. У котировок убрана кнопка «показывать в блоке баланса».</li>
+                                    <li>«Экспериментальные функции» включены по умолчанию: быстрая запись, лёгкая история (свайп, поиск, фильтры), нижняя панель с кнопкой «+» и статистика с одним главным графиком. Каждую можно выключить на странице функций — вид станет прежним. Идея «Главный баланс» ушла вместе с блоком, поэтому функций теперь четыре.</li>
+                                    <li>Дневной лимит и копилка работают как раньше (остаток лимита за день уходит в копилку), просто не показываются в шапке.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.18.0 «Экстра»</h4>
                                 <ul>
                                     <li>Новый пункт меню «Экспериментальные функции»: пять идей нового интерфейса, каждая включается отдельным переключателем. Выключили — всё как раньше, старый вид полностью сохранён.</li>
                                     <li>1. Главный баланс: крупное число, полоса «потрачено сегодня из лимита», погода и курсы — под кнопкой «i». 2. Быстрая запись: сумма, клавиатура, лента категорий и две широкие кнопки «Расход» и «Доход». 3. Лёгкая история: свайп влево — удалить, вправо — изменить, поиск и фильтры. 4. Нижняя панель с кнопкой «+» и пунктом «Ещё». 5. Статистика: период и главный график, калькулятор и «Мой банк» — в окне; единые отступы и шрифты цифр.</li>

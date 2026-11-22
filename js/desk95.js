@@ -320,7 +320,6 @@
         const out = [];
         const consider = (card, inWin) => {
             if (card.parentElement && card.parentElement.closest('.card')) return; // блок внутри блока
-            if (card.id === 'header-settings-card') return; // настройка блока баланса: в этой теме такого блока нет
             if (card.hidden || card.closest('[hidden]') || card.style.display === 'none') return;
             if (!inWin && shown && getComputedStyle(card).display === 'none') return;
             if (card.hasAttribute('data-admin-only') && !admin) return;

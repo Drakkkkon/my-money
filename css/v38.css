@@ -30,24 +30,6 @@ html body #subs-list, html body #salary-list { max-height: min(60vh, 520px); ove
 }
 html body .table-scroll { max-height: min(65vh, 560px); overflow: auto; overscroll-behavior: contain; }
 
-/* ---------- Блок «Текущий баланс»: настройка ---------- */
-html body .hdr-off { display: none !important; }
-html body #main-header .balance-card { position: relative; }
-html body .balance-grid.hdr-one-col { grid-template-columns: minmax(0, 1fr) !important; }
-html body .balance-grid.hdr-one-col > .balance-info { border-left: none !important; padding-left: 0 !important; text-align: left; }
-html body .hdr-edit-btn {
-    position: absolute; right: 4px; bottom: 4px; z-index: 3;
-    width: 26px; height: 26px; min-height: 0 !important; padding: 0 !important;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--w95-face) !important; color: var(--w95-text) !important;
-    border: none !important; box-shadow: var(--w95-raised) !important; cursor: pointer; opacity: .75;
-}
-html body .hdr-edit-btn:hover, html body .hdr-edit-btn:focus-visible { opacity: 1; }
-html body .hdr-edit-btn:active { box-shadow: var(--w95-pressed) !important; }
-html body .hdr-edit-btn .material-icons { font-size: 16px !important; color: inherit !important; }
-html body .hdr-quote { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-html body .hdr-quote:empty { display: none; }
-html body .hdr-quote .material-icons { font-size: 15px !important; }
 html body .q-change.is-up { color: var(--w95-income) !important; }
 html body .q-change.is-down { color: var(--w95-expense) !important; }
 html body #main-header .q-change { font-weight: 700; }

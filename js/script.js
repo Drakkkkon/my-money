@@ -4,7 +4,7 @@
 // приложение должно запуститься в любом случае, просто без этой части.
 ['playSound', 'playStartupChime', 'renderSoundSettings', 'applySavedTheme',
     'openSoundPicker', 'initW95Scrollbars', 'renderGoals', 'migrateLegacyGoal', 'runGoalAutoSave', 'renderAllQuotes',
-    'onQuotesTabShown', 'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'applyHeaderPrefs', 'renderSoundLibrary',
+    'onQuotesTabShown', 'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'renderSoundLibrary',
     'renderShoppingAndPrices', 'renderPrices', 'renderBank', 'renderNotifySettings', 'openSubReminders', 'renderSplashExtra']
     .forEach(name => { if (typeof window[name] !== 'function') window[name] = function () {}; });
 if (typeof window.historyCategoryHtml !== 'function') window.historyCategoryHtml = name => `<strong>${escapeHtml(name || 'Без категории')}</strong>`;
@@ -198,16 +198,6 @@ function checkDailyRollover() {
 function updateUI(pushToCloud = false) {
     saveDataLocally();
 
-    let balance = transactions.reduce((acc, tx) => tx.type === 'income' ? acc + tx.amount : acc - tx.amount, 0);
-    
-    let elBalance = document.getElementById('balance');
-    let elSavings = document.getElementById('savings');
-    let elLimitDisp = document.getElementById('daily-limit-display');
-
-    if (elBalance) elBalance.innerText = `${balance.toFixed(0)} ₸`;
-    if (elSavings) elSavings.innerText = `${savings.toFixed(0)} ₸`;
-    if (elLimitDisp) elLimitDisp.innerText = manualLimit > 0 ? `${manualLimit} ₸` : 'Не установлен';
-
     renderTransactions();
     renderSubscriptions();
     if(typeof renderSalaryList === "function") renderSalaryList();
@@ -222,7 +212,6 @@ function updateUI(pushToCloud = false) {
         applyWelcome();
     }
     renderAllQuotes();
-    applyHeaderPrefs();
     renderSoundLibrary();
     renderShoppingAndPrices();
     renderBank();
@@ -1854,12 +1843,6 @@ function updateSplashClock() {
         const own = (typeof uiPrefs !== 'undefined' && uiPrefs.welcome && uiPrefs.welcome.text) || ''; // 4.14.0: своё приветствие (js/welcome.js)
         greetEl.textContent = own || (profileName ? tr(greeting).replace('!', `, ${profileName}!`) : greeting);
     }
-
-    // Правая колонка в блоке «Текущий баланс»
-    const hdrTime = document.getElementById('hdr-time');
-    const hdrDate = document.getElementById('hdr-date');
-    if (hdrTime) hdrTime.textContent = time;
-    if (hdrDate) hdrDate.textContent = capitalizeRu(formatAlmaty({ weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }, now));
 }
 
 const WEATHER_ICONS = [
@@ -1870,11 +1853,6 @@ const WEATHER_ICONS = [
 function weatherIcon(code) {
     const hit = WEATHER_ICONS.find(([codes]) => codes.includes(code));
     return hit ? hit[1] : 'thermostat';
-}
-
-function setHeaderWeather(html) {
-    const el = document.getElementById('hdr-weather');
-    if (el) el.innerHTML = html;
 }
 
 let weatherRequestInFlight = false;
@@ -1888,7 +1866,6 @@ async function fetchWeather() {
     const previousMarkup = weatherEl ? weatherEl.innerHTML : '';
     if (!lastWeatherSuccess) {
         if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">thermostat</span> Алматы: загружаем погоду…';
-        setHeaderWeather('<span class="material-icons" aria-hidden="true">thermostat</span> загрузка…');
     }
 
     // timezone=GMT: время наблюдения приходит в UTC и переводится в UTC+5 здесь (см. ALMATY_UTC_OFFSET_HOURS).
@@ -1940,14 +1917,12 @@ async function fetchWeather() {
                 `Алматы: ${Math.round(temperature)}°C, ${description}${feelsText}` +
                 `<span class="weather-updated" style="font-size:12px;opacity:.72;">${updatedText}</span>`;
         }
-        setHeaderWeather(`<span class="material-icons" aria-hidden="true">${weatherIcon(code)}</span> Алматы ${tempText}, ${description}`);
 
         lastWeatherSuccess = Date.now();
     } catch (error) {
         console.warn('Не удалось загрузить погоду Алматы:', error);
         if (!lastWeatherSuccess) {
             if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">cloud_off</span> Алматы: нет соединения с погодным сервисом';
-            setHeaderWeather('<span class="material-icons" aria-hidden="true">cloud_off</span> погода недоступна');
         } else if (weatherEl && previousMarkup && previousMarkup.includes('Алматы:') && !previousMarkup.includes('не удалось обновить')) {
             weatherEl.innerHTML = previousMarkup + '<span style="font-size:12px;opacity:.7;"> · не удалось обновить</span>';
         }
@@ -1957,7 +1932,7 @@ async function fetchWeather() {
     }
 }
 
-// --- КУРСЫ ВАЛЮТ (тенге за 1 USD / EUR / RUB) ---
+// --- КУРСЫ ВАЛЮТ (тенге за 1 USD / EUR / RUB): тихо кэшируются в finance_rates для конвертера валют и котировок ---
 // Несколько бесплатных источников без ключа, с поддержкой CORS: если один недоступен, берём следующий.
 const RATE_SOURCES = [
     { url: 'https://latest.currency-api.pages.dev/v1/currencies/kzt.json', parse: d => ({ usd: 1 / d.kzt.usd, eur: 1 / d.kzt.eur, rub: 1 / d.kzt.rub, date: d.date }) },
@@ -1965,23 +1940,6 @@ const RATE_SOURCES = [
     { url: 'https://open.er-api.com/v6/latest/KZT', parse: d => ({ usd: 1 / d.rates.USD, eur: 1 / d.rates.EUR, rub: 1 / d.rates.RUB, date: new Date(d.time_last_update_unix * 1000).toISOString().slice(0, 10) }) }
 ];
 let ratesRequestInFlight = false;
-
-function renderRates(rates, stale) {
-    const el = document.getElementById('hdr-rates');
-    if (!el) return;
-    if (!rates) {
-        el.innerHTML = '<span class="rate-note">курсы валют недоступны</span>';
-        return;
-    }
-    const fmt = (v, digits) => Number(v).toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    const dateParts = String(rates.date || '').split('-');
-    const dateText = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}` : '';
-    el.innerHTML =
-        `<span class="rate-item"><b>$</b> ${fmt(rates.usd, 2)} ₸</span>` +
-        `<span class="rate-item"><b>€</b> ${fmt(rates.eur, 2)} ₸</span>` +
-        `<span class="rate-item"><b>₽</b> ${fmt(rates.rub, 2)} ₸</span>` +
-        (dateText ? `<span class="rate-note">${stale ? `курс на ${dateText} (нет сети)` : `курс на ${dateText}`}</span>` : '');
-}
 
 async function fetchRates() {
     if (ratesRequestInFlight) return;
@@ -1997,15 +1955,11 @@ async function fetchRates() {
                 const rates = source.parse(await response.json());
                 if (![rates.usd, rates.eur, rates.rub].every(v => Number.isFinite(v) && v > 0)) throw new Error('Пустые курсы');
                 localStorage.setItem('finance_rates', JSON.stringify(rates));
-                renderRates(rates, false);
                 return;
             } catch (e) {
                 console.warn('Источник курсов недоступен:', source.url, e);
             }
         }
-        let cached = null;
-        try { cached = JSON.parse(localStorage.getItem('finance_rates') || 'null'); } catch (e) {}
-        renderRates(cached, true);
     } finally {
         ratesRequestInFlight = false;
     }

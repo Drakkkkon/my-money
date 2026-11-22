@@ -1,17 +1,16 @@
 /* =========================================================================
-   4.9.0 — МЕНЮ НАСТРОЕК, «СТРАНИЦЫ ВМЕСТО БЛОКОВ», БЛОК БАЛАНСА ТОЛЬКО НА СТЕНЕ (js/pages.js)
+   4.9.0 — МЕНЮ НАСТРОЕК, «СТРАНИЦЫ ВМЕСТО БЛОКОВ» (js/pages.js; блок «Текущий баланс» убран в 4.19.0)
    Подключается последним: правила тем (aqua, mono, vista, metro, android, win95) этот файл не ломает, а дополняет.
    «Windows 95_Пуск» и «Windows 95_Экстра» (html[data-w95="desk95"]) не затрагиваются: у них свои окна и меню.
    Атрибуты на <html>: data-sm="on" — меню Настроек; data-pages="on" — «страницы вместо блоков»; data-tab — текущий раздел.
    На разделе: data-pg="menu|chips", data-pg-view="list|page"; у показанной карточки — класс pg-active.
    ========================================================================= */
 
-/* ---------- 1. Блок «Текущий баланс» (часы, погода, курсы) — только на «Стене» ---------- */
-html:not([data-tab="wall"]):not([data-w95="desk95"]) body #main-header .balance-card { display: none !important; }
-html:not([data-tab="wall"]):not([data-w95="desk95"]) body #main-header { padding-bottom: 0 !important; }
-/* «Аэро»: без блока баланса у окна-шапки остаётся только стеклянная полоса заголовка */
-html[data-w95="aero"]:not([data-tab="wall"]) body #main-header { background: var(--aero-gloss), var(--aero-tint) !important; }
-html[data-w95="aero"]:not([data-tab="wall"]) body #main-header .header-top { margin-bottom: 0 !important; }
+/* ---------- 1. Шапка: блока «Текущий баланс» больше нет (убран в 4.19.0, в том числе со «Стены») ---------- */
+html:not([data-w95="desk95"]) body #main-header { padding-bottom: 0 !important; }
+/* «Аэро»: у окна-шапки остаётся только стеклянная полоса заголовка */
+html[data-w95="aero"] body #main-header { background: var(--aero-gloss), var(--aero-tint) !important; }
+html[data-w95="aero"] body #main-header .header-top { margin-bottom: 0 !important; }
 
 /* ---------- 2. Общее для списка и страниц ---------- */
 html body main > .tab > .pg-root { grid-column: 1 / -1; min-width: 0; width: 100%; box-sizing: border-box; }
@@ -403,10 +402,10 @@ html[data-pages="on"] body .card:not(.pg-active) > .card-foot .foot-size { displ
    Название и значок остались только внизу «Настроек» над номером версии (.app-brand). «Windows 95_Пуск» и «Экстра» не затрагиваются. */
 html:not([data-w95="desk95"]):not([data-nobrand]) body .app-wrapper > aside.sidebar > .sidebar-header,
 html:not([data-w95="desk95"]):not([data-nobrand]) body #main-header > .header-top { display: none !important; }
-/* без блока баланса (всё, кроме «Стены») шапка пуста — убираем целиком */
-html:not([data-tab="wall"]):not([data-w95="desk95"]):not([data-nobrand]) body #main-header { display: none !important; }
+/* шапка пуста (блока баланса нет нигде, и на «Стене» тоже) — убираем целиком */
+html:not([data-w95="desk95"]):not([data-nobrand]) body #main-header { display: none !important; }
 /* меню-гамбургер: кнопка ☰ лежит в левом верхнем углу — оставляем ей место над страницей */
-html[data-menu="burger"]:not([data-w95="desk95"]):not([data-tab="wall"]) body main { padding-top: 64px !important; }
+html[data-menu="burger"]:not([data-w95="desk95"]) body main { padding-top: 64px !important; }
 html[data-menu="burger"]:not([data-w95="desk95"]) body .app-wrapper > aside.sidebar > .sidebar-nav { margin-top: 58px; }
 html body .app-footer .app-brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 6px; font-size: 15px; }
 html body .app-footer .app-brand .app-logo { width: 22px; height: 22px; border-radius: 6px; box-shadow: none; }

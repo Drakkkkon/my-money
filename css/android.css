@@ -444,7 +444,7 @@ html[data-menu="burger"].menu-open[data-w95="android"] body .menu-backdrop { bac
     html[data-menu="left"][data-w95="android"] body .app-wrapper > aside.sidebar .sidebar-nav button.active .material-icons { background: var(--md-secondary-container); color: var(--md-on-secondary-container) !important; }
 }
 
-/* ---------- 8. Шапка: приложение-бар и карточка «Текущий баланс» ---------- */
+/* ---------- 8. Шапка: приложение-бар ---------- */
 html[data-w95="android"] body .header-top {
     display: flex; align-items: center; gap: 12px; background: transparent !important; border: none !important; box-shadow: none !important;
     min-height: 0; padding: 4px 4px 12px !important; margin: 0 !important; color: var(--md-on-surface) !important; text-shadow: none !important;
@@ -454,35 +454,6 @@ html[data-w95="android"] body .header-top .mobile-title, html[data-w95="android"
     color: var(--md-on-surface) !important; font-family: var(--md-font) !important; font-size: 24px !important; font-weight: 500 !important; letter-spacing: 0; text-shadow: none !important; margin: 0;
 }
 @media (min-width: 769px) { html[data-w95="android"]:not([data-menu="burger"]) body .header-top { display: none !important; } }
-html[data-w95="android"] body .balance-card {
-    background: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important;
-    border-radius: 32px !important; padding: 8px !important; position: relative; overflow: hidden !important;
-    background-image: radial-gradient(60% 90% at 100% 0%, color-mix(in oklab, var(--md-primary) 16%, transparent), transparent 70%) !important;
-}
-html[data-w95="android"] body .balance-card > * { position: relative; }
-html[data-w95="android"] body .balance-card * { color: var(--md-on-primary-container) !important; }
-html[data-w95="android"] body .balance-grid { gap: 8px !important; }
-html[data-w95="android"] body .balance-main, html[data-w95="android"] body .balance-info {
-    background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 24px !important; padding: 16px 18px !important;
-}
-html[data-w95="android"] body .balance-info { background: color-mix(in oklab, var(--md-on-primary-container) 9%, transparent) !important; }
-html[data-w95="android"] body .balance-label { font-size: 14px !important; font-weight: 500 !important; opacity: .78; letter-spacing: .1px; }
-html[data-w95="android"] body #balance { font-size: clamp(34px, 6vw, 52px) !important; font-weight: 500 !important; letter-spacing: -.5px; line-height: 1.1; margin: 4px 0 10px !important; }
-html[data-w95="android"] body #hdr-time { font-size: clamp(30px, 5vw, 44px) !important; font-weight: 500 !important; letter-spacing: -.5px; line-height: 1.1; }
-@media (max-width: 768px) {
-    html[data-w95="android"] body #balance { font-size: clamp(24px, 7.4vw, 32px) !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; letter-spacing: -.8px; }
-    html[data-w95="android"] body #hdr-time { font-size: clamp(26px, 8vw, 34px) !important; }
-    html[data-w95="android"] body .balance-main, html[data-w95="android"] body .balance-info { padding: 14px 14px !important; }
-    html[data-w95="android"] body .balance-main .limits p { font-size: 13px; padding: 4px 10px; margin: 0 6px 4px 0 !important; }
-}
-html[data-w95="android"] body .balance-main .limits, html[data-w95="android"] body .balance-info .info-lines { border: none !important; padding: 0 !important; margin: 0 !important; font-size: 14px; }
-html[data-w95="android"] body .balance-main .limits { display: flex; flex-wrap: wrap; gap: 6px; }
-html[data-w95="android"] body .balance-main .limits p { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0 8px 4px 0 !important; padding: 4px 12px; border-radius: 12px !important; background: color-mix(in oklab, var(--md-on-primary-container) 10%, transparent); }
-html[data-w95="android"] body .hdr-edit-btn {
-    min-height: 40px !important; width: 40px; height: 40px; padding: 0 !important; border-radius: 50% !important;
-    background-color: color-mix(in oklab, var(--md-on-primary-container) 12%, transparent) !important; color: var(--md-on-primary-container) !important;
-}
-html[data-w95="android"] body .hdr-edit-btn .material-icons { font-size: 20px !important; }
 
 /* ---------- 9. Списки операций и подписок: «соединённые» плитки ---------- */
 html[data-w95="android"] body #tx-list, html[data-w95="android"] body #subs-list, html[data-w95="android"] body #salary-list {

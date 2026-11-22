@@ -47,7 +47,6 @@ function allQuoteSymbols() {
     const set = new Set();
     QUOTE_GROUPS.forEach(g => g.symbols.forEach(([s]) => { if (!uiPrefs.quotes.hidden.includes(s)) set.add(s); }));
     userQuotes.forEach(q => q && quoteSymbolOk(q.symbol) && set.add(q.symbol));
-    if (uiPrefs.quotes.header) set.add(uiPrefs.quotes.header);
     uiPrefs.quotes.splash.forEach(s => set.add(s));
     return [...set].filter(quoteSymbolOk);
 }
@@ -169,7 +168,6 @@ function quoteRowHtml(symbol, { own = false, groupId = '' } = {}) {
     const name = knownQuoteName(symbol);
     const ch = quoteChange(q);
     const dir = ch === null ? '' : ch >= 0 ? 'is-up' : 'is-down';
-    const inHeader = uiPrefs.quotes.header === symbol;
     const onSplash = uiPrefs.quotes.splash.includes(symbol);
     return `<div class="q-row" data-symbol="${escapeHtml(symbol)}">
         ${quoteBadge(symbol)}
@@ -181,7 +179,6 @@ function quoteRowHtml(symbol, { own = false, groupId = '' } = {}) {
             ${q ? `<span class="q-kzt">${quoteInTenge(q)}</span>` : ''}
         </div>
         <div class="q-actions">
-            <button type="button" class="q-act${inHeader ? ' is-on' : ''}" onclick="setHeaderQuote('${escapeHtml(symbol)}')" title="Показывать в блоке баланса" aria-label="Показывать ${escapeHtml(symbol)} в блоке баланса" aria-pressed="${inHeader}"><span class="material-icons">push_pin</span></button>
             <button type="button" class="q-act${onSplash ? ' is-on' : ''}" onclick="toggleSplashQuote('${escapeHtml(symbol)}')" title="Показывать на заставке" aria-label="Показывать ${escapeHtml(symbol)} на заставке" aria-pressed="${onSplash}"><span class="material-icons">wb_twilight</span></button>
             ${own
                 ? `<button type="button" class="q-act" onclick="removeUserQuote('${escapeHtml(symbol)}')" title="Убрать" aria-label="Убрать ${escapeHtml(symbol)}"><span class="material-icons">delete</span></button>`
@@ -230,19 +227,6 @@ function renderQuotesStatus() {
     el.classList.toggle('is-error', !!quotesError && !quotesLoading);
 }
 
-function renderHeaderQuote() {
-    const el = document.getElementById('hdr-quote');
-    if (!el) return;
-    const s = uiPrefs.quotes.header;
-    const q = s && quoteCache[s];
-    if (!s) { el.innerHTML = ''; return; }
-    if (!q) { el.innerHTML = `<span class="material-icons" aria-hidden="true">show_chart</span> ${escapeHtml(s)} <span class="rate-note">загрузка…</span>`; return; }
-    const ch = quoteChange(q);
-    el.innerHTML = `<span class="material-icons" aria-hidden="true">show_chart</span> <b>${escapeHtml(s)}</b> ${escapeHtml(fmtQuotePrice(q))} ` +
-        `<span class="q-change ${ch === null ? '' : ch >= 0 ? 'is-up' : 'is-down'}">${fmtChange(ch)}</span>`;
-    el.title = knownQuoteName(s);
-}
-
 function renderSplashQuotes() {
     const el = document.getElementById('splash-quotes');
     if (!el) return;
@@ -257,18 +241,10 @@ function renderSplashQuotes() {
 function renderAllQuotes() {
     renderQuotesTab();
     renderQuotesStatus();
-    renderHeaderQuote();
     renderSplashQuotes();
 }
 
 // ---------- Действия ----------
-function setHeaderQuote(symbol) {
-    uiPrefs.quotes.header = uiPrefs.quotes.header === symbol ? '' : symbol;
-    commitUiPrefs();
-    renderAllQuotes();
-    showToast(uiPrefs.quotes.header ? `${symbol} теперь в блоке баланса` : 'Котировка убрана из блока баланса');
-}
-
 function toggleSplashQuote(symbol) {
     const list = uiPrefs.quotes.splash.filter(s => s !== symbol);
     if (list.length === uiPrefs.quotes.splash.length) {
@@ -295,7 +271,6 @@ function showHiddenQuotes() {
 function removeUserQuote(symbol) {
     if (!confirm(`Убрать ${symbol} из «Моих котировок»?`)) return;
     userQuotes = userQuotes.filter(q => q.symbol !== symbol);
-    if (uiPrefs.quotes.header === symbol) uiPrefs.quotes.header = '';
     uiPrefs.quotes.splash = uiPrefs.quotes.splash.filter(s => s !== symbol);
     commitUiPrefs();
     renderAllQuotes();

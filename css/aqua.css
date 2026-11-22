@@ -255,8 +255,6 @@ html[data-w95="aqua"] body input[type="range"]::-webkit-slider-thumb {
 }
 
 /* ---------- Вдавленные панели и списки (скругление 6px) ---------- */
-html[data-w95="aqua"] body .balance-main,
-html[data-w95="aqua"] body .balance-info,
 html[data-w95="aqua"] body #tx-list,
 html[data-w95="aqua"] body #subs-list,
 html[data-w95="aqua"] body #salary-list,
@@ -277,7 +275,6 @@ html[data-w95="aqua"] body .theme-swatch-desk {
     box-shadow: var(--aqua-panel-shadow) !important;
 }
 html[data-w95="aqua"] body .theme-swatch-desk { background-color: var(--w95-desktop) !important; }
-html[data-w95="aqua"] body .balance-main .limits, html[data-w95="aqua"] body .balance-info .info-lines { border-top-color: #dadada; }
 html[data-w95="aqua"] body .date-group-header {
     background: linear-gradient(to bottom, #fbfbfb, #e2e2e2) !important; box-shadow: none !important;
     border: none !important; border-bottom: 1px solid #c6c6c6 !important; border-top: 1px solid #fff !important;

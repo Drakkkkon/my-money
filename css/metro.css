@@ -100,7 +100,7 @@ html[data-w95="metro"] body main > .tab.tab-enter > *:nth-child(n+4) { animation
 html[data-w95="metro"] body .main-wrapper { background-color: var(--w95-desktop) !important; background-image: var(--w95-pattern) !important; }
 html[data-w95="metro"] body main { padding-top: 6px !important; }
 
-/* ---------- Шапка: название приложения мелкими заглавными, баланс — большая плитка ---------- */
+/* ---------- Шапка: название приложения мелкими заглавными ---------- */
 html[data-w95="metro"] body header, html[data-w95="metro"] body header[class] {
     background: transparent !important; box-shadow: none !important; border: none !important; margin: 8px 12px 0 !important; padding: 0 !important;
 }
@@ -112,20 +112,6 @@ html[data-w95="metro"] body .header-top .mobile-title {
     font-family: var(--w95-font-text) !important; font-size: 13px !important; font-weight: 600 !important;
     text-transform: uppercase; letter-spacing: 1px !important; color: var(--w95-text) !important;
 }
-html[data-w95="metro"] body .balance-card { background: transparent !important; }
-html[data-w95="metro"] body .balance-grid { gap: 6px !important; }
-html[data-w95="metro"] body .balance-main, html[data-w95="metro"] body .balance-info {
-    background: var(--m-accent) !important; box-shadow: none !important; border: none !important; padding: 10px 12px !important;
-}
-html[data-w95="metro"] body .balance-info { background: var(--w95-face) !important; }
-html[data-w95="metro"] body .balance-main *, html[data-w95="metro"] body .balance-main .balance-label { color: var(--m-on-accent) !important; }
-html[data-w95="metro"] body .balance-card h3 { font-family: var(--w95-font-text) !important; font-weight: 300 !important; }
-html[data-w95="metro"] body #balance { font-size: 44px !important; letter-spacing: -1px; line-height: 1.05; }
-html[data-w95="metro"] body #hdr-time { font-size: 40px !important; letter-spacing: -1px; }
-html[data-w95="metro"] body .balance-card .balance-label { text-transform: lowercase; font-size: 14px !important; }
-html[data-w95="metro"] body .balance-main .limits, html[data-w95="metro"] body .balance-info .info-lines { border-top: 1px solid rgba(255, 255, 255, .35) !important; }
-html[data-w95="metro"] body .balance-info .info-lines { border-top-color: var(--m-line) !important; }
-html[data-w95="metro"] body .hdr-edit-btn { background: transparent !important; box-shadow: none !important; }
 
 /* ---------- Плитки меню ---------- */
 html[data-w95="metro"] body .sidebar {
@@ -407,14 +393,11 @@ html[data-w95="metro"] body .w95-has-sb.w95-sb-active { padding-right: 14px !imp
 }
 @media (max-width: 768px) {
     html[data-w95="metro"] body header, html[data-w95="metro"] body header[class] { margin: 6px 10px 0 !important; }
-    html[data-w95="metro"] body #balance { font-size: clamp(22px, 7.5vw, 34px) !important; overflow-wrap: anywhere; }
-    html[data-w95="metro"] body #hdr-time { font-size: 30px !important; }
     html[data-w95="metro"] body main { padding-left: 10px !important; padding-right: 10px !important; }
 }
 
 /* =================== Варианты =================== */
 /* Светлая: белый фон, чёрный текст */
-html[data-w95="metro"][data-w95-variant="light"] body .balance-main .limits { border-top-color: rgba(255, 255, 255, .5) !important; }
 html[data-w95="metro"][data-w95-variant="light"] body .fab-sync { background: #fff !important; }
 
 /* Неон: светящиеся контуры и заголовки, акцент фиолетовый с бирюзой */
@@ -433,7 +416,6 @@ html[data-w95="metro"][data-w95-variant="neon"] body :is(.sidebar-nav, .mobile-n
     background: linear-gradient(135deg, var(--m-accent-2), #08525c) !important; box-shadow: 0 0 10px rgba(0, 229, 255, .4) !important; filter: none;
 }
 html[data-w95="metro"][data-w95-variant="neon"] body :is(.sidebar-nav, .mobile-nav) button.active { outline-color: var(--m-accent-2); }
-html[data-w95="metro"][data-w95-variant="neon"] body .balance-main { background: linear-gradient(135deg, var(--m-accent), #3a1066) !important; box-shadow: 0 0 18px rgba(177, 60, 255, .5) !important; }
 html[data-w95="metro"][data-w95-variant="neon"] body .btn-primary { box-shadow: 0 0 12px rgba(177, 60, 255, .6) !important; }
 html[data-w95="metro"][data-w95-variant="neon"] body .w95-sb-thumb { box-shadow: 0 0 8px var(--m-accent) !important; }
 html[data-w95="metro"][data-w95-variant="neon"] body .splash-screen { background-color: #05010d !important; }

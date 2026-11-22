@@ -1,28 +1,22 @@
-// --- 4.18.0: «ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ» ---
-// Новый пункт меню с пятью идеями нового интерфейса. Каждая включается отдельным переключателем и ничего не ломает:
-// выключили — приложение выглядит и работает как раньше (старая система полностью сохранена).
-// Как это устроено: функция = класс на <html> (exp-balance, exp-quick, exp-history, exp-nav, exp-stats, exp-skeleton);
+// --- 4.18.0: «ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ» (с 4.19.0 включены по умолчанию) ---
+// Пункт меню с четырьмя идеями нового интерфейса. С 4.19.0 все они ВКЛЮЧЕНЫ ПО УМОЛЧАНИЮ; каждую можно выключить своим
+// переключателем — тогда приложение выглядит и работает как раньше (старая система полностью сохранена).
+// (5-я идея «Главный баланс» убрана вместе с блоком «Текущий баланс» в 4.19.0.)
+// Как это устроено: функция = класс на <html> (exp-quick, exp-history, exp-nav, exp-stats, exp-skeleton);
 // все новые правила лежат в css/experimental.css и действуют только при своём классе. Этот файл рисует страницу
-// «Экспериментальные функции», достраивает нужные элементы (прогресс лимита, свайп записей, нижняя панель, окна
-// калькулятора и банка) и подписывается на обновления данных. Настройки хранятся на устройстве (finance_experimental).
+// «Экспериментальные функции», достраивает нужные элементы (свайп записей, нижняя панель, окна калькулятора и банка)
+// и подписывается на обновления данных. Настройки хранятся на устройстве (finance_experimental_v2: пока выбор не сделан — всё включено).
 // Подключается после script.js: использует его transactions, manualLimit, getTxDateStr, almatyIsoNow, showTab, MENU_ITEMS и др.
 
 (function () {
     'use strict';
 
-    const KEY = 'finance_experimental';
+    const KEY = 'finance_experimental_v2'; // v2 (4.19.0): по умолчанию всё включено
+    const OLD_KEY = 'finance_experimental'; // 4.18.0: оттуда берём только выбранные вкладки нижней панели
     const DEFAULT_SLOTS = ['transactions', 'statistics', 'wishlist'];
 
     // Описание функций: что было и что станет (показывается на странице)
     const FEATURES = [
-        {
-            id: 'balance', icon: 'account_balance_wallet', title: 'Главный баланс',
-            sub: 'Баланс — самое крупное и заметное число экрана.',
-            was: ['В шапке рядом семь чисел и строк: баланс, лимит, копилка, время, погода, курсы и цитата — всё одного веса.'],
-            now: ['Баланс очень крупным числом.',
-                'Под ним одна полоса: сколько потрачено сегодня из дневного лимита (краснеет, если лимит превышен).',
-                'Копилка — маленькой строкой. Погода, курсы и цитата спрятаны: открываются кнопкой «i».']
-        },
         {
             id: 'quick', icon: 'bolt', title: 'Быстрая запись',
             sub: 'Расход записывается за два касания: сумма и категория.',
@@ -63,11 +57,14 @@
 
     // ---------- Хранение ----------
     function load() {
-        let s = null;
+        let s = null, old = null;
         try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+        try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
+        // по умолчанию всё включено; выключено только то, что человек сам выключил после 4.19.0
         const on = {};
-        FEATURES.forEach(f => { on[f.id] = !!(s && s.on && s.on[f.id]); });
-        let slots = Array.isArray(s && s.slots) ? s.slots.slice(0, 3) : [];
+        FEATURES.forEach(f => { on[f.id] = !(s && s.on && s.on[f.id] === false); });
+        const src = s || old;
+        let slots = Array.isArray(src && src.slots) ? src.slots.slice(0, 3) : [];
         while (slots.length < 3) slots.push(DEFAULT_SLOTS[slots.length]);
         return { on, slots };
     }
@@ -78,7 +75,6 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const root = document.documentElement;
-    function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' '); }
     function menuLabel(id) {
         try { const it = MENU_ITEMS.find(i => i.id === id); return it ? it.label : id; } catch (e) { return id; }
     }
@@ -96,59 +92,7 @@
         refreshAll();
     }
 
-    // ---------- 1. Баланс: полоса «сегодня / лимит», кнопка «i» ----------
-    function injectBalance() {
-        const h = $('balance');
-        if (h && !$('exp-limit')) {
-            const box = document.createElement('div');
-            box.className = 'exp-limit'; box.id = 'exp-limit';
-            box.innerHTML = '<div class="exp-limit-bar"><i></i></div><div class="exp-limit-text"></div>';
-            h.insertAdjacentElement('afterend', box);
-        }
-        const info = document.querySelector('.balance-card .balance-info');
-        if (info && !info.querySelector('.exp-info-toggle')) {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'exp-info-toggle'; b.setAttribute('aria-label', 'Погода, курсы и цитата');
-            b.innerHTML = '<span class="material-icons">info</span>';
-            b.addEventListener('click', () => {
-                const card = b.closest('.balance-card');
-                if (card) card.classList.toggle('exp-info-open');
-            });
-            info.appendChild(b);
-        }
-    }
-    function spentToday() {
-        try {
-            const today = almatyIsoNow().split('T')[0];
-            return transactions.filter(t => !t.isSystem && t.type === 'expense' && getTxDateStr(t.date) === today)
-                .reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
-        } catch (e) { return 0; }
-    }
-    function refreshLimit() {
-        const box = $('exp-limit');
-        if (!box) return;
-        const spent = spentToday();
-        let limit = 0;
-        try { limit = parseFloat(manualLimit) || 0; } catch (e) {}
-        const bar = box.querySelector('.exp-limit-bar');
-        const fill = box.querySelector('i');
-        const text = box.querySelector('.exp-limit-text');
-        if (limit > 0) {
-            const pct = Math.min(100, Math.round(spent / limit * 100));
-            fill.style.width = pct + '%';
-            bar.classList.toggle('is-over', spent > limit);
-            bar.classList.toggle('is-warn', spent <= limit && spent / limit >= 0.8);
-            bar.style.display = '';
-            text.textContent = spent > limit
-                ? `Сегодня потрачено ${fmt(spent)} ₸ — на ${fmt(spent - limit)} ₸ больше лимита ${fmt(limit)} ₸`
-                : `Сегодня потрачено ${fmt(spent)} ₸ из ${fmt(limit)} ₸`;
-        } else {
-            bar.style.display = 'none';
-            text.textContent = `Сегодня потрачено ${fmt(spent)} ₸ · дневной лимит не задан`;
-        }
-    }
-
-    // ---------- 2. Быстрая запись ----------
+    // ---------- 1. Быстрая запись ----------
     function injectQuick() {
         const form = document.querySelector('#transactions .forms');
         const actions = $('tx-actions');
@@ -214,7 +158,7 @@
         window.editTx = wrapped;
     }
 
-    // ---------- 3. История: свайп, поиск, фильтры ----------
+    // ---------- 2. История: свайп, поиск, фильтры ----------
     let histFilter = 'all';
     function injectHistory() {
         const card = document.querySelector('#transactions .history');
@@ -329,7 +273,7 @@
         list.addEventListener('pointercancel', end);
     }
 
-    // ---------- 4. Нижняя панель и окна ----------
+    // ---------- 3. Нижняя панель и окна ----------
     function visibleMenuIds() {
         try { return menuNavItems().filter(i => !i.page).map(i => i.id); } catch (e) { return MENU_ITEMS.map(i => i.id); }
     }
@@ -445,7 +389,7 @@
         if (modal) modal.classList.remove('open');
     }
 
-    // ---------- 5. Статистика: период, главный график ----------
+    // ---------- 4. Статистика: период, главный график ----------
     function injectStats() {
         const tab = $('statistics');
         if (!tab) return;
@@ -503,7 +447,7 @@
         box.innerHTML = `
         <div class="card exp-intro wall-info">
             <h3><span class="material-icons">science</span> Экспериментальные функции</h3>
-            <p>Здесь новые идеи интерфейса. Включайте по одной и смотрите, что удобнее. <b>Старый вид никуда не делся</b>: выключите переключатель — всё станет как раньше. Данные и записи эти функции не меняют, настройка хранится на этом устройстве.</p>
+            <p>Здесь новые идеи интерфейса. <b>Они уже включены</b> — выключите ту, что не нравится. <b>Старый вид никуда не делся</b>: выключите переключатель — всё станет как раньше. Данные и записи эти функции не меняют, настройка хранится на этом устройстве.</p>
             <p class="exp-count">Включено: <b>${onCount}</b> из ${FEATURES.length}</p>
             <div class="exp-intro-btns">
                 <button type="button" class="btn-primary" data-act="all-on">Включить все</button>
@@ -546,7 +490,6 @@
 
     // ---------- Общее обновление ----------
     function refreshAll() {
-        refreshLimit();
         sortTiles();
         syncNav();
         syncPeriod();
@@ -555,7 +498,7 @@
     }
 
     function init() {
-        injectBalance(); injectQuick(); injectHistory(); injectStats(); buildNav();
+        injectQuick(); injectHistory(); injectStats(); buildNav();
         hookEdit();
         renderPage(); bindPage();
         // подписка на обновления данных

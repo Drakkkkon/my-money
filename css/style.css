@@ -61,15 +61,11 @@ header { padding: 20px 24px; transition: 0.5s background; color: white; flex-shr
 .bg-party { background: linear-gradient(to right, #f857a6 0%, #ff5858 100%); color: white !important; }
 .bg-mint { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: #fff !important; }
 
-header.bg-sunset .balance-card, header.bg-ocean .balance-card, header.bg-mint .balance-card, header.bg-party .balance-card { color: white; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.15); }
 .theme-toggle { background: rgba(255,255,255,0.2); border: none; color: white; cursor: pointer; padding: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
 .theme-toggle:hover { background: rgba(255,255,255,0.3); }
 
 h2, h3, h4 { margin: 0 0 12px 0; }
 .card { background: var(--card-bg); padding: 20px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
-.balance-card { background: rgba(255,255,255,0.15); box-shadow: none; border: 1px solid rgba(255,255,255,0.2); color: inherit; margin-bottom: 0;}
-.balance-card h3 { font-size: 32px; margin-bottom: 8px; font-weight: 700; }
-.limits { display: flex; justify-content: space-between; font-size: 13px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2);}
 
 input, select { width: 100%; padding: 14px 14px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--bg-app); color: var(--text-main); font-family: inherit; transition: border-color 0.2s; }
 input:focus, select:focus { outline: none; border-color: var(--btn-primary); box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15); }
@@ -441,9 +437,6 @@ html, body { font-family: var(--font-family, 'Inter', sans-serif) !important; }
     .sidebar-nav button { padding: 9px 11px; gap: 9px; font-size: 13px; }
     header { padding: 12px 18px; }
     .header-top { margin-bottom: 8px; }
-    .balance-card { padding: 12px 16px; }
-    .balance-card h3 { font-size: 25px; margin-bottom: 4px; }
-    .limits { margin-top: 7px; padding-top: 7px; font-size: 12px; }
     main { padding: 14px 18px 26px; }
     .card { padding: 14px; border-radius: 10px; margin-bottom: 12px; }
     h2, h3, h4 { margin-bottom: 8px; }
@@ -624,35 +617,6 @@ html body.theme-minimal { --income: #2e7d32 !important; --expense: #d32f2f !impo
 .tx-item.expense, .sub-item { border-left-color: var(--expense) !important; }
 #salary-list .sub-item { border-left-color: var(--income) !important; }
 
-/* БЛОК «ТЕКУЩИЙ БАЛАНС»: слева деньги, справа симметрично дата, время, погода, курсы */
-.balance-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
-.balance-main, .balance-info { min-width: 0; display: flex; flex-direction: column; }
-.balance-info { text-align: right; align-items: flex-end; border-left: 1px solid rgba(255,255,255,0.25); padding-left: 16px; }
-.balance-card .balance-label { margin: 0 0 6px; font-size: 14px; opacity: .9; }
-.balance-card h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-#hdr-time { font-variant-numeric: tabular-nums; }
-.balance-main .limits, .balance-info .info-lines {
-    display: flex; flex-direction: column; justify-content: flex-start; gap: 4px;
-    margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); font-size: 13px; width: 100%;
-}
-.balance-main .limits p, .balance-info .info-lines p { margin: 0; line-height: 1.35; }
-.balance-info .info-lines .material-icons { font-size: 16px; vertical-align: -3px; }
-.balance-info .rates { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 10px; row-gap: 2px; }
-.balance-info .rate-item { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.balance-info .rate-note { flex-basis: 100%; font-size: 11px; opacity: .75; }
-@media (max-width: 768px) {
-    .balance-card { padding: 14px; }
-    .balance-grid { gap: 10px; }
-    .balance-info { padding-left: 10px; }
-    .balance-card h3 { font-size: 24px; }
-    .balance-card .balance-label { font-size: 12px; margin-bottom: 4px; }
-    .balance-main .limits, .balance-info .info-lines { font-size: 11.5px; padding-top: 8px; gap: 3px; }
-    .balance-info .rates { column-gap: 6px; }
-}
-@media (max-width: 360px) {
-    .balance-card h3 { font-size: 20px; }
-    .balance-main .limits, .balance-info .info-lines { font-size: 10.5px; }
-}
 
 /* ПОЛЕ «НОВЫЙ ПИН»: подсказка обычным шрифтом, точки крупно и ровно при любом шрифте приложения */
 #settings input.pin-input {

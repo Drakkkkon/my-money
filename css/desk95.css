@@ -168,8 +168,6 @@ html[data-w95="desk95"] body .desk-ph .btn-secondary { width: auto; min-height: 
 /* Блок, к которому перешли из «Пуска»: три раза мигает рамкой */
 @keyframes deskFlash { 0%, 100% { outline-color: transparent; } 12%, 45%, 78% { outline-color: var(--w95-select); } 28%, 62% { outline-color: #ffff00; } }
 html[data-w95="desk95"] body .card.desk-flash { outline: 3px solid transparent; outline-offset: 1px; animation: deskFlash 1.6s steps(1, end) 1; }
-/* Настройка блока «Текущий баланс» не нужна: в этой теме такого блока нет */
-html[data-w95="desk95"] body #header-settings-card { display: none !important; }
 /* Блок развёрнут на весь экран («□» у блока): панель задач остаётся видна и доступна */
 html[data-w95="desk95"] body .card.is-maximized { bottom: var(--desk-tb-h) !important; height: auto !important; z-index: 3000; }
 html[data-w95="desk95"] body .app-footer {

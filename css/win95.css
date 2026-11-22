@@ -190,19 +190,6 @@ html body .mobile-title { font-family: var(--w95-font-ui) !important; font-size:
 html body .header-top .app-logo { width: 18px; height: 18px; box-shadow: none; }
 html body .theme-toggle { display: none !important; }
 
-html body .balance-card {
-    background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important;
-}
-html body .balance-grid { gap: 10px; }
-html body .balance-main, html body .balance-info {
-    background: var(--w95-field); box-shadow: var(--w95-sunken); padding: 8px 10px; border: none !important;
-}
-html body .balance-info { padding-left: 10px; }
-html body .balance-card h3 { font-family: var(--w95-font-ui) !important; font-weight: 600; color: var(--w95-text) !important; }
-html body .balance-card .balance-label { color: var(--w95-muted) !important; opacity: 1; }
-html body .balance-main .limits, html body .balance-info .info-lines { border-top: 1px solid var(--w95-shadow); }
-html body .balance-info .rate-note { opacity: 1; color: var(--w95-muted) !important; }
-html body #hdr-weather .material-icons { color: var(--w95-text) !important; }
 
 /* ---------- Боковое меню (планшет, ПК) — окно со списком ---------- */
 html body .sidebar {
@@ -406,7 +393,7 @@ html body #add-btns .btn-income:active, html body #add-btns .btn-expense:active,
 /* Белые иконки в синих заголовках окон */
 html body .card > h3 .material-icons, html body .export-sheet-head .material-icons { color: var(--w95-title-text) !important; }
 /* Суммы, даты и время — чётким шрифтом: в пиксельном цифры 5 и 9 похожи */
-html body .balance-card h3, html body #hdr-time, html body .tx-amount, html body .kpi-value,
+html body .tx-amount, html body .kpi-value,
 html body .stats-summary .stat-value, html body .date-group-header h4, html body #splash-time,
 html body .cat-sum, html body .sub-item strong, html body .tx-item strong, html body .analytics-table td,
 html body #settings input.pin-input {
@@ -606,6 +593,5 @@ html[data-w95-mode="dark"] body .card > h3 { text-shadow: 0 0 6px rgba(255, 255,
 @media (max-width: 768px) {
     html body header, html body header[class] { margin: 8px 8px 0; }
     html body .card > h3 { font-size: 14px !important; }
-    html body .balance-card h3 { font-size: 22px !important; }
     html body .mobile-nav button { font-size: 11px !important; }
 }

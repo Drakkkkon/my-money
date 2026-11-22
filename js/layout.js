@@ -1,7 +1,6 @@
-// --- ВИД ПРИЛОЖЕНИЯ: настройки вида, кнопки окон у блоков, настройка блока «Текущий баланс» ---
+// --- ВИД ПРИЛОЖЕНИЯ: настройки вида, кнопки окон у блоков ---
 // uiPrefs синхронизируется через Google Диск (cloud.js, вместе с копилкой, лимитом и т. п.):
-//   header  — что показывать в блоке баланса и размеры цифр и текста;
-//   quotes  — котировка в шапке и на заставке, скрытые стандартные котировки (js/quotes.js);
+//   quotes  — пара котировок на заставке, скрытые стандартные котировки (js/quotes.js);
 //   catIcons / catColors / iconMode — картинки категорий, их цвета и вид в «Новой записи» и в истории (js/emoji.js).
 // Свёрнутые блоки запоминаются только на этом устройстве (finance_collapsed).
 
@@ -9,8 +8,7 @@ const UI_PREFS_KEY = 'finance_ui';
 const COLLAPSED_KEY = 'finance_collapsed';
 
 const UI_DEFAULTS = {
-    header: { hide: [], balance: 1, time: 1, text: 1 },
-    quotes: { header: 'AAPL', splash: ['AAPL', 'KSPI'], hidden: [] },
+    quotes: { splash: ['AAPL', 'KSPI'], hidden: [] },
     catIcons: { form: {}, history: {} },
     catColors: { form: {}, history: {} },
     iconMode: { form: 'both', history: 'both' }
@@ -19,21 +17,14 @@ const UI_DEFAULTS = {
 function normalizeUiPrefs(p) {
     const src = (p && typeof p === 'object') ? p : {};
     const obj = (v, d) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : d;
-    const h = obj(src.header, {});
     const q = obj(src.quotes, {});
     const ci = obj(src.catIcons, {});
     const im = obj(src.iconMode, {});
     const cc = obj(src.catColors, {});
     const colorMap = m => Object.fromEntries(Object.entries(obj(m, {})).filter(([k, v]) => k.length < 80 && typeof v === 'string' && /^[a-z]{3,8}$/.test(v)).slice(0, 400));
-    const scale = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0.5 && n <= 2.5 ? n : d; };
     const mode = v => ['icon', 'text', 'both'].includes(v) ? v : 'both';
     return {
-        header: {
-            hide: Array.isArray(h.hide) ? h.hide.filter(x => typeof x === 'string') : [],
-            balance: scale(h.balance, 1), time: scale(h.time, 1), text: scale(h.text, 1)
-        },
         quotes: {
-            header: typeof q.header === 'string' ? q.header : UI_DEFAULTS.quotes.header,
             splash: Array.isArray(q.splash) ? q.splash.filter(x => typeof x === 'string').slice(0, 4) : UI_DEFAULTS.quotes.splash.slice(),
             hidden: Array.isArray(q.hidden) ? q.hidden.filter(x => typeof x === 'string') : []
         },
@@ -123,8 +114,6 @@ function saveUiPrefsLocal() {
 function setUiPrefs(p) {
     uiPrefs = normalizeUiPrefs(p);
     saveUiPrefsLocal();
-    applyHeaderPrefs();
-    renderHeaderSettings();
     if (typeof renderNotifySettings === 'function') renderNotifySettings();
     applyLayoutPrefs();
     renderLayoutSettings();
@@ -265,96 +254,6 @@ function toggleCardCollapse(btn) {
     if (!collapsed) setTimeout(() => window.dispatchEvent(new Event('resize')), 30);
 }
 
-// ---------- Блок «Текущий баланс» ----------
-const HEADER_PARTS = [
-    { id: 'label', name: 'Надпись «Текущий баланс»', sel: '.balance-main > .balance-label' },
-    { id: 'balance', name: 'Сумма баланса', sel: '#balance' },
-    { id: 'limit', name: 'Дневной лимит', sel: '.limits > p:nth-child(1)' },
-    { id: 'savings', name: 'Копилка', sel: '.limits > p:nth-child(2)' },
-    { id: 'date', name: 'Дата', sel: '#hdr-date' },
-    { id: 'time', name: 'Время', sel: '#hdr-time' },
-    { id: 'weather', name: 'Погода', sel: '#hdr-weather' },
-    { id: 'rates', name: 'Курсы валют', sel: '#hdr-rates' },
-    { id: 'quote', name: 'Котировка акции', sel: '#hdr-quote' }
-];
-
-function applyHeaderPrefs() {
-    const header = document.getElementById('main-header');
-    if (!header) return;
-    const hp = uiPrefs.header;
-    HEADER_PARTS.forEach(p => header.querySelectorAll(p.sel).forEach(el => el.classList.toggle('hdr-off', hp.hide.includes(p.id))));
-    const off = id => hp.hide.includes(id);
-    const mainEmpty = ['label', 'balance', 'limit', 'savings'].every(off);
-    const infoEmpty = ['date', 'time', 'weather', 'rates', 'quote'].every(off);
-    const grid = header.querySelector('.balance-grid');
-    const card = header.querySelector('.balance-card');
-    if (grid) {
-        grid.classList.toggle('hdr-one-col', mainEmpty !== infoEmpty);
-        const m = grid.querySelector('.balance-main');
-        const i = grid.querySelector('.balance-info');
-        if (m) m.classList.toggle('hdr-off', mainEmpty);
-        if (i) i.classList.toggle('hdr-off', infoEmpty);
-    }
-    if (card) card.classList.toggle('hdr-off', mainEmpty && infoEmpty);
-    const limits = header.querySelector('.limits');
-    if (limits) limits.classList.toggle('hdr-off', off('limit') && off('savings'));
-    const zoom = (sel, v) => header.querySelectorAll(sel).forEach(el => { el.style.zoom = v === 1 ? '' : String(v); });
-    zoom('#balance', hp.balance);
-    zoom('#hdr-time', hp.time);
-    zoom('.balance-main > .balance-label, .limits, #hdr-date, .info-lines', hp.text);
-    if (typeof updateMobileNavHeight === 'function') updateMobileNavHeight();
-}
-
-function renderHeaderSettings() {
-    const box = document.getElementById('header-settings');
-    if (!box) return;
-    const hp = uiPrefs.header;
-    const slider = (key, label) => `
-        <label class="hdr-slider">
-            <span>${label}: <b id="hdr-val-${key}">${Math.round(hp[key] * 100)}%</b></span>
-            <input type="range" min="0.6" max="2" step="0.05" value="${hp[key]}" oninput="setHeaderScale('${key}', this.value)" onchange="commitUiPrefs()">
-        </label>`;
-    box.innerHTML = `
-        <div class="hdr-parts">
-            ${HEADER_PARTS.map(p => `<label class="hdr-part"><input type="checkbox" ${hp.hide.includes(p.id) ? '' : 'checked'} onchange="toggleHeaderPart('${p.id}', this.checked)"> ${p.name}</label>`).join('')}
-        </div>
-        ${slider('balance', 'Цифры баланса')}
-        ${slider('time', 'Цифры времени')}
-        ${slider('text', 'Надписи и строки')}
-        <button type="button" class="btn-secondary btn-block" onclick="resetHeaderPrefs()"><span class="material-icons">restart_alt</span> Вернуть как было</button>`;
-}
-
-function toggleHeaderPart(id, show) {
-    const hide = uiPrefs.header.hide.filter(x => x !== id);
-    if (!show) hide.push(id);
-    uiPrefs.header.hide = hide;
-    applyHeaderPrefs();
-    renderHeaderSettings();
-    commitUiPrefs();
-}
-
-function setHeaderScale(key, value) {
-    uiPrefs.header[key] = Math.round(Number(value) * 100) / 100;
-    const v = document.getElementById('hdr-val-' + key);
-    if (v) v.textContent = Math.round(uiPrefs.header[key] * 100) + '%';
-    applyHeaderPrefs();
-}
-
-function resetHeaderPrefs() {
-    uiPrefs.header = normalizeUiPrefs(null).header;
-    applyHeaderPrefs();
-    renderHeaderSettings();
-    commitUiPrefs();
-}
-
-function openHeaderSettings() {
-    showTab('settings');
-    const card = document.getElementById('header-settings-card');
-    if (!card) return;
-    card.classList.remove('is-collapsed');
-    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-}
-
 // ---------- Разметка: ПК по центру, колонки, плотность; вид меню (внизу / слева / гамбургер) ----------
 // Всё задаётся атрибутами на <html>, оформление — css/layout.css.
 function isDesktopView() {
@@ -444,8 +343,6 @@ function renderSplashExtra() {
 
 window.addEventListener('DOMContentLoaded', () => {
     enhanceCards();
-    applyHeaderPrefs();
-    renderHeaderSettings();
     applyLayoutPrefs();
     renderLayoutSettings();
     // гамбургер: выбор пункта закрывает меню
