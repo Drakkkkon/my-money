@@ -26,7 +26,7 @@
         { name: 'Записи', keys: ['categories-card'] },
         { name: 'Оформление и вид', keys: ['palette', 'theme-card', 'home-card', 'desk-wall-card', 'layout-settings-card', 'menu_open'] },
         { name: 'Ввод, звук и уведомления', keys: ['voice-card', 'volume_up', 'notify-card'] },
-        { name: 'Приложение', keys: ['apk-card', 'history'] }
+        { name: 'Приложение', keys: ['apk-card', 'experimental-card', 'history'] }
     ];
 
     const sel = {};      // раздел → id выбранной вкладки (для вкладок) — запоминается, пока открыта программа

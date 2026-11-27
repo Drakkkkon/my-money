@@ -491,7 +491,7 @@ body.theme-minimal {
 /* Inline legacy colors are intentionally overridden so every theme stays coherent. */
 button.btn-primary, button.btn-secondary, button.btn-income, button.btn-expense,
 button.export-btn, button.pay-btn, label.btn-secondary,
-#settings button, #reports .export-btn {
+#settings button, #statistics .export-btn {
     background: var(--btn-primary) !important;
     color: var(--btn-text) !important;
     border-color: transparent !important;
@@ -499,7 +499,7 @@ button.export-btn, button.pay-btn, label.btn-secondary,
 }
 button.btn-primary:hover, button.btn-secondary:hover, button.btn-income:hover,
 button.btn-expense:hover, button.export-btn:hover, button.pay-btn:hover,
-label.btn-secondary:hover, #settings button:hover, #reports .export-btn:hover {
+label.btn-secondary:hover, #settings button:hover, #statistics .export-btn:hover {
     background: var(--btn-hover) !important;
 }
 button:focus-visible, label.btn-secondary:focus-visible {

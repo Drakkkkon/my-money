@@ -644,3 +644,8 @@ html body .export-dialog .xd-chip:focus-visible { outline: 2px solid #0a84ff; ou
 .export-dialog .xd-range { margin: 6px 0 0; }
 .export-dialog .xd-count { margin: 8px 0 4px; font-weight: 700; }
 html body #export-dialog .xd-chip, html body #export-dialog .xd-head { width: auto !important; max-width: 100% !important; flex: 0 0 auto !important; align-self: flex-start !important; }
+
+/* 4.24.0: на телефоне прокручивается только страница — без второго ползунка у истории и подписок */
+@media (max-width: 768px), (pointer: coarse) {
+    html:not([data-w95="desk95"]) body #tx-list, html:not([data-w95="desk95"]) body #subs-list { max-height: none !important; overflow: visible !important; }
+}

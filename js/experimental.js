@@ -1,10 +1,10 @@
 // --- 4.18.0: «ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ» (с 4.19.0 включены по умолчанию) ---
-// Пункт меню с тремя идеями нового интерфейса. С 4.19.0 все они ВКЛЮЧЕНЫ ПО УМОЛЧАНИЮ; каждую можно выключить своим
+// Пункт Настроек с тремя идеями нового интерфейса. С 4.19.0 все они ВКЛЮЧЕНЫ ПО УМОЛЧАНИЮ; каждую можно выключить своим
 // переключателем — тогда приложение выглядит и работает как раньше (старая система полностью сохранена).
 // (5-я идея «Главный баланс» убрана вместе с блоком «Текущий баланс» в 4.19.0.)
 // Как это устроено: функция = класс на <html> (exp-history, exp-nav, exp-stats, exp-skeleton);
 // все новые правила лежат в css/experimental.css и действуют только при своём классе. Этот файл рисует страницу
-// «Экспериментальные функции», достраивает нужные элементы (свайп записей, нижняя панель, окно «Ещё»)
+// «Экспериментальные функции», достраивает нужные элементы (свайп записей, нижняя панель)
 // и подписывается на обновления данных. Настройки хранятся на устройстве (finance_experimental_v2: пока выбор не сделан — всё включено).
 // Подключается после script.js: использует его transactions, manualLimit, getTxDateStr, almatyIsoNow, showTab, MENU_ITEMS и др.
 
@@ -27,10 +27,10 @@
                 'Сверху — поиск и фильтры «Все / Расходы / Доходы».']
         },
         {
-            id: 'nav', icon: 'dock_to_bottom', title: 'Нижняя панель',
+            id: 'nav', icon: 'call_to_action', title: 'Нижняя панель',
             sub: 'Меньше пунктов на виду и большая кнопка «+».',
             was: ['Все пункты меню в два ряда.'],
-            now: ['Нижняя панель: две вкладки, круглая кнопка «+», третья вкладка и «Ещё» (там остальные разделы).',
+            now: ['Нижняя панель: две вкладки, круглая кнопка «+», третья вкладка и «Настройки».',
                 'Кнопка «+» открывает «Новую запись» из любого раздела.',
                 'Какие три вкладки вынести на панель — выбираете сами (ниже).',
                 'Работает на телефоне, когда меню внизу; на ПК остаётся меню слева.']
@@ -55,8 +55,10 @@
         FEATURES.forEach(f => { on[f.id] = !(s && s.on && s.on[f.id] === false); });
         const src = s || old;
         let slots = Array.isArray(src && src.slots) ? src.slots.slice(0, 3) : [];
-        slots = slots.map((id, i) => ['wall', 'salary', 'prices', 'wishlist', 'quotes'].includes(id) ? DEFAULT_SLOTS[i] : id);
-        while (slots.length < 3) slots.push(DEFAULT_SLOTS[slots.length]);
+        // только существующие разделы, без повторов; «Настройки» на панели есть всегда
+        slots = [0, 1, 2].map(i => DEFAULT_SLOTS.includes(slots[i]) && slots.indexOf(slots[i]) === i ? slots[i] : null);
+        const free = DEFAULT_SLOTS.filter(id => !slots.includes(id));
+        slots = slots.map(id => id || free.shift());
         return { on, slots };
     }
     let state = load();
@@ -197,9 +199,6 @@
     }
 
     // ---------- 3. Нижняя панель и окна ----------
-    function visibleMenuIds() {
-        try { return menuNavItems().filter(i => !i.page).map(i => i.id); } catch (e) { return MENU_ITEMS.map(i => i.id); }
-    }
     function navBtn(id) {
         return `<button type="button" class="exp-nav-btn" data-go="${esc(id)}"><span class="material-icons">${esc(menuIcon(id))}</span><span>${esc(menuLabel(id))}</span></button>`;
     }
@@ -214,14 +213,13 @@
                 if (!b) return;
                 if (b.dataset.go) go(b.dataset.go);
                 else if (b.id === 'exp-nav-add') quickAdd();
-                else if (b.id === 'exp-nav-more') openSheet();
             });
         }
         const [a, b, c] = state.slots;
         nav.innerHTML = navBtn(a) + navBtn(b) +
             '<button type="button" id="exp-nav-add" class="exp-nav-add" aria-label="Новая запись"><span class="material-icons">add</span></button>' +
             navBtn(c) +
-            '<button type="button" id="exp-nav-more" class="exp-nav-btn"><span class="material-icons">apps</span><span>Ещё</span></button>';
+            navBtn('settings');
         syncNav();
         measureNav();
     }
@@ -229,10 +227,7 @@
         const nav = $('exp-nav');
         if (!nav) return;
         const cur = curTab();
-        let hit = false;
-        nav.querySelectorAll('.exp-nav-btn[data-go]').forEach(b => { const on = b.dataset.go === cur; b.classList.toggle('on', on); if (on) hit = true; });
-        const more = $('exp-nav-more');
-        if (more) more.classList.toggle('on', !hit);
+        nav.querySelectorAll('.exp-nav-btn[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === cur));
     }
     function measureNav() {
         const nav = $('exp-nav');
@@ -243,29 +238,6 @@
         });
     }
     function quickAdd() { window.mmOpenEntry(); }
-    // «Ещё»: остальные разделы, калькулятор, «Мой банк»
-    function openSheet() {
-        let sheet = $('exp-sheet');
-        if (!sheet) {
-            sheet = document.createElement('div');
-            sheet.id = 'exp-sheet'; sheet.className = 'exp-overlay';
-            sheet.innerHTML = '<div class="exp-panel" role="dialog" aria-label="Все разделы"><div class="exp-panel-grip"></div><div class="exp-grid"></div></div>';
-            document.body.appendChild(sheet);
-            sheet.addEventListener('click', e => {
-                if (e.target === sheet) { closeSheet(); return; }
-                const b = e.target.closest('button');
-                if (!b) return;
-                closeSheet();
-                if (b.dataset.go) go(b.dataset.go);
-            });
-        }
-        const onBar = state.slots;
-        const items = visibleMenuIds().filter(id => !onBar.includes(id));
-        sheet.querySelector('.exp-grid').innerHTML = items.map(navBtn).join('');
-        sheet.classList.add('open');
-    }
-    function closeSheet() { const s = $('exp-sheet'); if (s) s.classList.remove('open'); }
-
     // ---------- 4. Статистика: период, главный график ----------
     function injectStats() {
         const tab = $('statistics');
@@ -300,7 +272,7 @@
                 m.classList.toggle('is-open', open);
                 setTimeout(() => window.dispatchEvent(new Event('resize')), 50); // графикам нужен видимый холст
             });
-            tab.appendChild(m);
+            tab.insertBefore(m, tab.querySelector(':scope > .export-card')); // выгрузка и загрузка — после графиков
         }
         syncPeriod();
     }
@@ -311,7 +283,7 @@
 
     // ---------- Страница «Экспериментальные функции» ----------
     function slotSelect(i) {
-        const opts = MENU_ITEMS.map(it => `<option value="${esc(it.id)}"${state.slots[i] === it.id ? ' selected' : ''}>${esc(it.label)}</option>`).join('');
+        const opts = MENU_ITEMS.filter(it => DEFAULT_SLOTS.includes(it.id)).map(it => `<option value="${esc(it.id)}"${state.slots[i] === it.id ? ' selected' : ''}>${esc(it.label)}</option>`).join('');
         return `<label class="exp-slot"><span>Вкладка ${i + 1}</span><select data-slot="${i}">${opts}</select></label>`;
     }
     function renderPage() {
@@ -319,8 +291,7 @@
         if (!box) return;
         const onCount = FEATURES.filter(f => state.on[f.id]).length;
         box.innerHTML = `
-        <div class="card exp-intro wall-info">
-            <h3><span class="material-icons">science</span> Экспериментальные функции</h3>
+        <div class="exp-intro">
             <p>Здесь новые идеи интерфейса. <b>Они уже включены</b> — выключите ту, что не нравится. <b>Старый вид никуда не делся</b>: выключите переключатель — всё станет как раньше. Данные и записи эти функции не меняют, настройка хранится на этом устройстве.</p>
             <p class="exp-count">Включено: <b>${onCount}</b> из ${FEATURES.length}</p>
             <div class="exp-intro-btns">
@@ -328,7 +299,7 @@
                 <button type="button" class="btn-secondary" data-act="all-off">Вернуть старый вид</button>
             </div>
         </div>` + FEATURES.map((f, i) => `
-        <section class="card exp-card wall-info${state.on[f.id] ? ' is-on' : ''}" data-f="${f.id}">
+        <section class="exp-card${state.on[f.id] ? ' is-on' : ''}" data-f="${f.id}">
             <div class="exp-card-head">
                 <span class="material-icons exp-card-ico">${f.icon}</span>
                 <div class="exp-card-title"><h3>${i + 1}. ${esc(f.title)}</h3><p>${esc(f.sub)}</p></div>
@@ -338,7 +309,7 @@
                 <div class="exp-was"><b>Сейчас</b><ul>${f.was.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
                 <div class="exp-now"><b>Что изменится</b><ul>${f.now.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
             </div>
-            ${f.id === 'nav' ? `<div class="exp-slots"><p class="hint">Вкладки нижней панели (слева направо: две, «+», третья, «Ещё»):</p>${[0, 1, 2].map(slotSelect).join('')}</div>` : ''}
+            ${f.id === 'nav' ? `<div class="exp-slots"><p class="hint">Вкладки нижней панели (слева направо: две, «+», третья, «Настройки»):</p>${[0, 1, 2].map(slotSelect).join('')}</div>` : ''}
         </section>`).join('') + '<p class="hint exp-foot">Нашли неудобство или хотите что-то изменить — скажите, доработаем. В темах «Windows 95_Пуск» нижняя панель не показывается.</p>';
     }
     function bindPage() {
@@ -367,7 +338,6 @@
         syncNav();
         syncPeriod();
         if (state.on.nav) measureNav();
-        if (!state.on.nav) closeSheet();
     }
 
     function init() {

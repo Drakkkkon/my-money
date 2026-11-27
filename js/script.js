@@ -182,7 +182,6 @@ function updateUI(pushToCloud = false) {
 
     renderTransactions();
     renderSubscriptions();
-        generateReport();
     renderStatistics();
     renderCategorySettings();
     renderAllIconSettings();
@@ -705,64 +704,6 @@ function clearForm() {
     if (typeof setTxCurrency === 'function') setTxCurrency('KZT'); // валюта по умолчанию — тенге
     const voiceBox = document.getElementById('voice-result');
     if (voiceBox) voiceBox.hidden = true;
-}
-
-function generateReport() {
-    let reportSelect = document.getElementById('report-type');
-    const tbody = document.getElementById('report-tbody');
-    if (!reportSelect || !tbody) return;
-
-    let type = reportSelect.value;
-    tbody.innerHTML = '';
-    
-    let groups = {};
-    
-    transactions.forEach(tx => {
-        if(tx.isSystem) return; 
-        let dt = (tx.date && tx.date.includes('T')) ? tx.date : ((tx.date || '') + 'T00:00');
-        let key = '';
-        
-        if (type === 'days') {
-            key = dt.split('T')[0];
-        } else if (type === 'hours') {
-            let parts = dt.split('T');
-            let hour = (parts[1] || '00:00').split(':')[0];
-            key = `${parts[0]} ${hour}:00`;
-        } else if (type === 'weeks') {
-            let dateObj = new Date(dt);
-            if (isNaN(dateObj)) return;
-            let d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
-            let dayNum = d.getUTCDay() || 7;
-            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-            let yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
-            let weekNo = Math.ceil((((d - yearStart) / 86400000) + 1)/7);
-            key = `Нед. ${weekNo} (${d.getUTCFullYear()})`;
-        }
-        
-        if(!groups[key]) groups[key] = { inc: 0, exp: 0 };
-        if(tx.type === 'income') groups[key].inc += tx.amount;
-        else groups[key].exp += tx.amount;
-    });
-    
-    let sortedKeys = Object.keys(groups).sort((a,b) => b.localeCompare(a));
-    
-    if (sortedKeys.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Нет данных</td></tr>';
-        return;
-    }
-    
-    sortedKeys.forEach(k => {
-        let g = groups[k];
-        let total = g.inc - g.exp;
-        let sign = total > 0 ? '+' : '';
-        
-        tbody.innerHTML += `<tr>
-            <td>${k}</td>
-            <td style="color:var(--income)">${g.inc}</td>
-            <td style="color:var(--expense)">${g.exp}</td>
-            <td style="font-weight:bold;">${sign}${total}</td>
-        </tr>`;
-    });
 }
 
 // --- ВЫГРУЗКА ФАЙЛОВ (Excel / JSON) ---
@@ -1381,8 +1322,7 @@ const MENU_ITEMS = [
     { id: 'transactions', icon: 'list', label: 'Записи' },
     { id: 'subscriptions', icon: 'autorenew', label: 'Подписки' },
     { id: 'statistics', icon: 'pie_chart', label: 'Статистика' },
-    { id: 'reports', icon: 'bar_chart', label: 'Отчёты' },
-    { id: 'experimental', icon: 'science', label: 'Экспериментальные функции' }, // 4.18.0: js/experimental.js
+
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
 const MENU_KEY = 'finance_menu';

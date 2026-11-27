@@ -13,11 +13,11 @@ html:not(.exp-stats) .exp-period, html:not(.exp-stats) .exp-st-more-btn { displa
 .exp-sw-in { display: contents; }
 
 /* ---------- страница «Экспериментальные функции» ---------- */
-#experimental, #experimental > *, #exp-root > * { min-width: 0; }
-#experimental { display: flex; flex-direction: column; gap: 14px; }
+#experimental-card, #exp-root > * { min-width: 0; }
 #exp-root { display: flex; flex-direction: column; gap: 14px; width: 100%; }
 #exp-root select, #exp-root button { max-width: 100%; }
-#experimental .exp-card, #experimental .exp-intro { margin: 0; }
+.exp-card { padding: 12px 0 0; border-top: 1px solid var(--border); }
+.exp-card.is-on .exp-card-ico { color: var(--btn-primary); }
 .exp-intro h3, .exp-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .exp-intro p { margin: 6px 0; line-height: 1.5; }
 .exp-count { color: var(--text-muted); font-size: 14px; }
@@ -36,7 +36,6 @@ html:not(.exp-stats) .exp-period, html:not(.exp-stats) .exp-st-more-btn { displa
 .exp-was b, .exp-now b { display: block; font-size: 12px; letter-spacing: .4px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
 .exp-was ul, .exp-now ul { margin: 0; padding-left: 18px; }
 .exp-was li, .exp-now li { margin: 3px 0; }
-.exp-card.is-on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary) 55%, transparent); }
 .exp-slots { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .exp-slots .hint { grid-column: 1 / -1; margin: 0; }
 .exp-slot { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
@@ -50,8 +49,6 @@ html:not(.exp-stats) .exp-period, html:not(.exp-stats) .exp-st-more-btn { displa
 .exp-switch input:checked + span { background: var(--income, #2e7d32); }
 .exp-switch input:checked + span::after { transform: translateX(22px); }
 .exp-switch input:focus-visible + span { outline: 2px solid var(--btn-primary); outline-offset: 2px; }
-/* длинное название пункта в меню */
-.sidebar-nav button[data-tab="experimental"] .nav-label, .mobile-nav button[data-tab="experimental"] .nav-label { font-size: .86em; }
 
 /* общие «чипы» */
 .exp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -143,9 +140,6 @@ html.exp-history .tx-item.is-armed .exp-sw-bg .material-icons { opacity: 1; tran
 .exp-overlay.open { display: flex; }
 .exp-panel { width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto; background: var(--card-bg, #fff); color: var(--text-main); border-radius: 22px 22px 0 0; padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .3); }
 .exp-panel-grip { width: 42px; height: 5px; border-radius: 5px; background: rgba(127, 140, 141, .5); margin: 2px auto 12px; }
-.exp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.exp-grid .exp-nav-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-app); color: var(--text-main); font-size: 13px; cursor: pointer; margin: 0; width: auto; text-align: center; }
-.exp-grid .exp-nav-btn .material-icons { font-size: 26px; color: var(--btn-primary); }
 .exp-panel-card { max-width: 640px; padding-top: 12px; }
 .exp-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .exp-modal-head h3 { margin: 0; }
@@ -180,6 +174,7 @@ html.exp-stats #statistics > .stats-summary { order: -7; }
 html.exp-stats #statistics > .exp-st-week { order: -6; }
 html.exp-stats #statistics > .bank-card, html.exp-stats #statistics > .calc-card, html.exp-stats #statistics > .calc-tape-card { display: none; }
 html.exp-stats #statistics > .exp-st-extra { display: none; order: 5; }
+html.exp-stats #statistics > .export-card, html.exp-stats #statistics > .import-card { order: 7; }
 html.exp-stats #statistics.exp-st-open > .exp-st-extra { display: block; }
 html.exp-stats #statistics > .exp-st-more-btn { order: 6; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 12px; border: 1px dashed var(--border); background: transparent; color: var(--text-muted); font-size: 15px; cursor: pointer; width: 100%; margin: 0; }
 html.exp-stats #statistics > .exp-st-more-btn .material-icons { transition: transform .2s; }

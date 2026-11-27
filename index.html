@@ -187,27 +187,7 @@
                         <h3><span class="material-icons">schedule</span> Расходы по времени суток</h3>
                         <div class="chart-box chart-box-small"><canvas id="daypartChart"></canvas></div>
                     </div>
-                </div>
-
-                <!-- ОТЧЕТЫ -->
-                <div id="reports" class="tab" style="display:none;">
-                    <div class="card card-wide">
-                        <h3><span class="material-icons">table_chart</span> Сводка по периодам</h3>
-                        <select id="report-type" onchange="generateReport()" class="report-select">
-                            <option value="days">По дням</option>
-                            <option value="weeks">По неделям</option>
-                            <option value="hours">По часам</option>
-                        </select>
-                        <div class="table-scroll">
-                            <table class="analytics-table">
-                                <thead>
-                                    <tr><th>Период</th><th>Доход</th><th>Расход</th><th>Итог</th></tr>
-                                </thead>
-                                <tbody id="report-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card">
+                    <div class="card export-card">
                         <h3><span class="material-icons">file_download</span> Выгрузка</h3>
                         <p class="hint">Все записи с итогами по дням и за всё время. PDF формата A4 открывается на любом телефоне, планшете и ПК и подходит для печати. На телефоне файл можно сохранить через меню «Поделиться».</p>
                         <div class="btn-stack">
@@ -225,11 +205,6 @@
                             <input type="file" id="import-table-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="importTableFromInput(event)">
                         </label>
                     </div>
-                </div>
-
-                <!-- ЦЕЛИ: приоритетные вещи (js/goals.js) -->
-                <div id="experimental" class="tab" style="display:none;">
-                    <div id="exp-root"></div>
                 </div>
 
                 <!-- НАСТРОЙКИ -->
@@ -430,6 +405,11 @@
                         <div id="apk-settings"></div>
                     </div>
 
+                    <div class="card experimental-card" id="experimental-card">
+                        <h3><span class="material-icons">science</span> Экспериментальные функции</h3>
+                        <div id="exp-root"></div>
+                    </div>
+
                     <div class="card changelog-card">
                         <h3><span class="material-icons">history</span> История версий</h3>
                         <div class="app-version-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;">
@@ -438,7 +418,15 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.23.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.24.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Раздел «Отчёты» и «Сводка по периодам» убраны; выгрузка и загрузка таблиц — в «Статистике».</li>
+                                    <li>«Экспериментальные функции» — теперь пункт Настроек; в нижней панели вместо «Ещё» — «Настройки».</li>
+                                    <li>На телефоне убран второй ползунок прокрутки.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.23.0 «Экстра»</h4>
                                 <ul>
                                     <li>Google Диск отключён; данные хранятся в аккаунте My Money, добавлена проверка сохранности.</li>
                                     <li>Только страницы. Убраны котировки, покупки и экран приветствия.</li>

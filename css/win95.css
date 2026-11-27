@@ -104,7 +104,7 @@ html body .hint { color: var(--w95-muted) !important; font-size: 13px; }
 /* ---------- Кнопки ---------- */
 html body .btn-primary, html body .btn-secondary, html body .btn-income, html body .btn-expense,
 html body .export-btn, html body .pay-btn, html body label.btn-secondary,
-html body #settings button:not(.menu-row-btn), html body #reports .export-btn,
+html body #settings button:not(.menu-row-btn), html body #statistics .export-btn,
 html body .icon-btn, html body .tx-actions button, html body .sub-actions button,
 html body .export-sheet-actions > button, html body .pin-btn {
     background: var(--w95-face) !important;
@@ -122,7 +122,7 @@ html body .btn-primary *, html body .btn-secondary *, html body .export-btn *, h
 html body label.btn-secondary *, html body #settings button:not(.menu-row-btn) *, html body .icon-btn * { color: var(--w95-text) !important; }
 html body .btn-primary:hover, html body .btn-secondary:hover, html body .btn-income:hover, html body .btn-expense:hover,
 html body .export-btn:hover, html body .pay-btn:hover, html body label.btn-secondary:hover,
-html body #settings button:not(.menu-row-btn):hover, html body #reports .export-btn:hover {
+html body #settings button:not(.menu-row-btn):hover, html body #statistics .export-btn:hover {
     background: var(--w95-face) !important;
     box-shadow: var(--w95-raised) !important;
 }

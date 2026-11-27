@@ -277,7 +277,7 @@ async function checkDailyExport() {
     try {
         showNotice('Выгрузка за день готова', await exportDay(day), 'export');
     } catch (e) {
-        showNotice('Выгрузка за день не удалась', 'Не получилось создать файлы: ' + (e.message || e) + '. Выгрузите их вручную в «Отчётах».', 'export');
+        showNotice('Выгрузка за день не удалась', 'Не получилось создать файлы: ' + (e.message || e) + '. Выгрузите их вручную в «Статистике».', 'export');
     } finally {
         dailyExportRunning = false;
     }
