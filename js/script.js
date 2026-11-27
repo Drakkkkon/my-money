@@ -4,8 +4,8 @@
 // приложение должно запуститься в любом случае, просто без этой части.
 ['playSound', 'playStartupChime', 'renderSoundSettings', 'applySavedTheme',
     'openSoundPicker', 'initW95Scrollbars', 'renderAllQuotes',
-    'onQuotesTabShown', 'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'renderSoundLibrary',
-    'renderShoppingAndPrices', 'renderPrices', 'renderBank', 'renderNotifySettings', 'openSubReminders', 'renderSplashExtra']
+    'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'renderSoundLibrary',
+    'renderBank', 'renderNotifySettings', 'openSubReminders', ]
     .forEach(name => { if (typeof window[name] !== 'function') window[name] = function () {}; });
 if (typeof window.historyCategoryHtml !== 'function') window.historyCategoryHtml = name => `<strong>${escapeHtml(name || 'Без категории')}</strong>`;
 if (typeof window.getFormComment !== 'function') window.getFormComment = function () { return ''; };
@@ -40,7 +40,6 @@ function saveGoalsLocal() { try { localStorage.setItem('finance_goals', JSON.str
 
 window.onload = function() {
     // Слайдер разблокировки — первым: заставка не должна «зависнуть», даже если что-то ниже сломается
-    safeStep('слайдер', initSlider);
     safeStep('данные', loadData);
     safeStep('перенос лимита', checkDailyRollover);
 
@@ -66,8 +65,6 @@ window.onload = function() {
 function fillProfileInput() {
     const input = document.getElementById('profile-name');
     if (input && document.activeElement !== input) input.value = profileName;
-    const greet = document.getElementById('splash-greeting');
-    if (greet) updateSplashClock();
 }
 
 function saveProfileName() {
@@ -77,7 +74,7 @@ function saveProfileName() {
     updateUI(true);
     fillProfileInput();
     alert(value
-        ? `Имя «${value}» сохранено.` + (isCloudConnected() ? ' Оно сохранится и в вашем аккаунте Google.' : ' Войдите через Google, чтобы оно сохранилось в аккаунте.')
+        ? `Имя «${value}» сохранено.` + (isCloudConnected() ? ' Оно сохранится и в вашем аккаунте My Money.' : ' Войдите в аккаунт My Money, чтобы оно сохранилось в аккаунте.')
         : 'Имя удалено.');
 }
 
@@ -189,17 +186,9 @@ function updateUI(pushToCloud = false) {
     renderStatistics();
     renderCategorySettings();
     renderAllIconSettings();
-    if (typeof renderWelcomeSettings === 'function') {
-        const wb = document.getElementById('welcome-settings');
-        if (!(wb && wb.contains(document.activeElement))) renderWelcomeSettings();
-        applyWelcome();
-    }
-    renderAllQuotes();
     renderSoundLibrary();
-    renderShoppingAndPrices();
-    renderSplashExtra();
 
-    // Если флаг pushToCloud true, изменения отправляются на Google Диск (с небольшой задержкой, пачкой)
+    // Если флаг pushToCloud true, изменения отправляются в аккаунт (с небольшой задержкой, пачкой)
     if (pushToCloud) scheduleCloudSync();
 }
 
@@ -1232,8 +1221,14 @@ function saveSettings() {
     alert('Настройки сохранены!');
 }
 
+// Прежние котировки, покупки и цены (разделы убраны в 4.23.0): только хранятся и синхронизируются
+const readList = key => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+let userQuotes = readList('finance_user_quotes');
+let shopList = readList('finance_shop');
+let priceRecords = readList('finance_prices');
+
 function saveDataLocally() {
-    stampLocalChanges(); // отметки изменений для слияния с Google Диском (cloud.js)
+    stampLocalChanges(); // отметки изменений для слияния с аккаунтом (cloud.js)
     try {
         localStorage.setItem('finance_profile_name', profileName);
         localStorage.setItem('finance_oldbook', JSON.stringify(legacyObEntries));
@@ -1242,9 +1237,10 @@ function saveDataLocally() {
         if (typeof saveCustomThemesLocal === 'function') saveCustomThemesLocal(); // свои темы (updatedAt ставит stampLocalChanges)
         if (typeof persistSoundState === 'function') persistSoundState(); // свои звуки, звуки тем, «Мои звуки»
         if (typeof saveGoalsLocal === 'function') saveGoalsLocal();
-        if (typeof saveUserQuotesLocal === 'function') saveUserQuotesLocal();
+        localStorage.setItem('finance_user_quotes', JSON.stringify(userQuotes));
         if (typeof saveUiPrefsLocal === 'function') saveUiPrefsLocal();
-        if (typeof saveShoppingLocal === 'function') saveShoppingLocal(); // список покупок и цены
+        localStorage.setItem('finance_shop', JSON.stringify(shopList));
+        localStorage.setItem('finance_prices', JSON.stringify(priceRecords));
         localStorage.setItem('finance_tx', JSON.stringify(transactions));
         localStorage.setItem('finance_subs', JSON.stringify(subscriptions));
         localStorage.setItem('finance_savings', savings.toString());
@@ -1254,7 +1250,7 @@ function saveDataLocally() {
 }
 
 async function exportBackup() {
-    const data = { tx: transactions, subs: subscriptions, savings, limit: manualLimit, goal: priorityGoal, profile: { name: profileName } };
+    const data = localSnapshot(); // полная копия: записи, подписки, категории, настройки
     const json = JSON.stringify(data);
     const fileName = exportFileName('json', '_backup');
     const result = await deliverFile(new Blob([json], { type: 'application/json' }), fileName);
@@ -1280,30 +1276,44 @@ function importBackup(e) {
     reader.onload = (event) => {
         try {
             const data = JSON.parse(event.target.result);
-            if(data.tx) transactions = data.tx;
-            if(data.subs) subscriptions = data.subs;
-            if(data.savings !== undefined) savings = data.savings;
-            if(data.limit !== undefined) manualLimit = data.limit;
-            if(data.goal) priorityGoal = data.goal;
-            if(data.profile && typeof data.profile.name === 'string') profileName = data.profile.name;
-            updateUI(true); // Автоматически отправится на Google Диск, если пользователь вошёл
+            if (!Array.isArray(data.tx) && !Array.isArray(data.subs)) throw new Error('не та копия');
+            // добавляем только то, чего здесь нет: имеющиеся записи не удаляются и не меняются
+            const add = (cur, extra) => {
+                const have = new Set(cur.map(i => String(i.id)));
+                const fresh = asList(extra).filter(i => i.id && !have.has(String(i.id)));
+                return [cur.concat(fresh), fresh.length];
+            };
+            let n, s;
+            [transactions, n] = add(transactions, data.tx);
+            [subscriptions, s] = add(subscriptions, data.subs);
+            [customCategories] = add(customCategories, data.cats);
+            // прежние цели, котировки, покупки и цены тоже возвращаются (разделов нет, но данные хранятся)
+            [goalsList] = add(goalsList, data.goals);
+            [userQuotes] = add(userQuotes, data.quotes);
+            [shopList] = add(shopList, data.shop);
+            [priceRecords] = add(priceRecords, data.prices);
+            if (!savings && data.savings) savings = Number(data.savings) || 0;
+            if (!manualLimit && data.limit) manualLimit = Number(data.limit) || 0;
+            if (!profileName && data.profile && typeof data.profile.name === 'string') profileName = data.profile.name;
+            updateUI(true);
             fillProfileInput();
-            alert("Данные успешно загружены!");
+            alert(`Готово: добавлено записей — ${n}, подписок — ${s}. Всего записей: ${transactions.length}.`);
         } catch (err) {
-            alert("Ошибка чтения файла!");
+            alert('Не удалось прочитать файл. Нужна копия My Money в формате .json.');
         }
+        e.target.value = '';
     };
     reader.readAsText(file);
 }
 
 function clearAllData() {
-    const warning = 'ВНИМАНИЕ!\n\nБудут удалены ВСЕ данные: записи, подписки, зарплаты, копилка, цель, лимит, ПИН-код и настройки оформления'
-        + (isCloudConnected() ? ', а также данные на вашем Google Диске и на других устройствах с этим аккаунтом' : '')
+    const warning = 'ВНИМАНИЕ!\n\nБудут удалены ВСЕ данные: записи, подписки, категории, лимит, ПИН-код и настройки оформления'
+        + (isCloudConnected() ? ', а также данные в вашем аккаунте и на других устройствах с ним' : '')
         + '.\nВосстановить их будет невозможно.\n\nВы точно хотите всё удалить?';
     if(confirm(warning)) {
-        // Вход в Google и служебные данные синхронизации сохраняем, чтобы удаление дошло до Диска и других устройств
+        // Вход в аккаунт и служебные данные синхронизации сохраняем, чтобы удаление дошло до облака
         const keep = {};
-        Object.values(CLOUD_KEYS).forEach(k => { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; });
+        [...Object.values(CLOUD_KEYS), ...Object.values(ACCOUNT_KEYS)].forEach(k => { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; });
         localStorage.clear();
         Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
         profileName = '';
@@ -1324,8 +1334,7 @@ function clearAllData() {
         if (typeof onCustomThemesChanged === 'function') { customThemes = []; onCustomThemesChanged(); }
         if (typeof clearCustomSoundsLocal === 'function') clearCustomSoundsLocal();
         if (typeof goalsList !== 'undefined') goalsList = [];
-        if (typeof userQuotes !== 'undefined') userQuotes = [];
-        if (typeof shopList !== 'undefined') { shopList = []; priceRecords = []; }
+        userQuotes = []; shopList = []; priceRecords = [];
         if (typeof setUiPrefs === 'function') setUiPrefs(null);
         renderMenus();
         updateUI(true);
@@ -1355,8 +1364,7 @@ function showTab(tabId, btn, navId) {
         if (mainWrapper) mainWrapper.scrollTop = 0;
     }
     
-    if (typeof pagesOnTabShown === 'function') pagesOnTabShown(tabId); // 4.9.0: меню Настроек, страницы-блоки, блок баланса только на Стене (js/pages.js)
-    if (tabId === 'quotes') onQuotesTabShown();
+    if (typeof pagesOnTabShown === 'function') pagesOnTabShown(tabId); // 4.9.0: меню Настроек, внутренние страницы (js/pages.js)
 
     // Подсвечиваем пункт в обоих меню (боковом и нижнем). navId — пункт «блок как страница» (pg:<id блока>), он живёт в том же разделе
     currentTabId = tabId;
@@ -1374,18 +1382,12 @@ const MENU_ITEMS = [
     { id: 'subscriptions', icon: 'autorenew', label: 'Подписки' },
     { id: 'statistics', icon: 'pie_chart', label: 'Статистика' },
     { id: 'reports', icon: 'bar_chart', label: 'Отчёты' },
-    { id: 'wishlist', icon: 'shopping_cart', label: 'Покупки' },
-    { id: 'quotes', icon: 'candlestick_chart', label: 'Котировки' },
     { id: 'experimental', icon: 'science', label: 'Экспериментальные функции' }, // 4.18.0: js/experimental.js
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
 const MENU_KEY = 'finance_menu';
 let currentTabId = 'transactions';
-let currentNavId = 'transactions'; // выбранный пункт меню: id раздела или pg:<id блока>
-
-// 4.10.0: в режиме «страницы вместо блоков» (js/pages.js) в меню остаются эти три раздела и блоки-страницы, выбранные в Настройках
-const PAGES_MENU_BASE = ['transactions', 'experimental', 'settings'];
-function menuPagesMode() { return typeof pagesActive === 'function' && pagesActive(); }
+let currentNavId = 'transactions'; // выбранный пункт меню
 
 function getMenuState() {
     let state = null;
@@ -1394,9 +1396,7 @@ function getMenuState() {
     let order = Array.isArray(state && state.order) ? state.order.filter(id => known.includes(id)) : [];
     known.forEach(id => { if (!order.includes(id)) order.push(id); }); // новые пункты из будущих версий
     let hidden = Array.isArray(state && state.hidden) ? state.hidden.filter(id => known.includes(id) && id !== 'settings') : [];
-    // блоки-страницы меню: id карточек, порядок — как добавлены
-    const pages = Array.isArray(state && state.pages) ? state.pages.filter(id => typeof id === 'string' && id && id.length < 80) : [];
-    return { order: [...new Set(order)], hidden: [...new Set(hidden)], pages: [...new Set(pages)] };
+    return { order: [...new Set(order)], hidden: [...new Set(hidden)] };
 }
 
 function saveMenuState(state) {
@@ -1408,38 +1408,19 @@ function menuItem(id) {
     return MENU_ITEMS.find(i => i.id === id);
 }
 
-// Пункты, которые сейчас видны в меню: в обычном режиме — разделы как раньше; в режиме страниц — «Записи, Стена, Настройки»
-// и блоки-страницы (перед «Настройками»). Блок, которого сейчас нет (скрыт у администратора, убран со стены), пропускается.
+// Пункты, которые сейчас видны в меню
 function menuNavItems(state = getMenuState()) {
-    let ids = state.order.filter(id => !state.hidden.includes(id));
-    const items = [];
-    if (menuPagesMode()) {
-        ids = ids.filter(id => PAGES_MENU_BASE.includes(id));
-        const pageItems = state.pages.map(cid => {
-            const info = typeof pagesCardInfo === 'function' ? pagesCardInfo(cid) : null;
-            return info ? { id: 'pg:' + cid, icon: info.icon, label: info.title, page: true, cardId: cid } : null;
-        }).filter(Boolean);
-        ids.forEach(id => {
-            if (id === 'settings') items.push(...pageItems);
-            items.push(menuItem(id));
-        });
-        if (!ids.includes('settings')) items.push(...pageItems);
-        return items.filter(Boolean);
-    }
-    return ids.map(menuItem).filter(Boolean);
+    return state.order.filter(id => !state.hidden.includes(id)).map(menuItem).filter(Boolean);
 }
 
-function openMenuItem(id, btn) {
-    if (String(id).indexOf('pg:') === 0 && typeof openBlockPage === 'function') return openBlockPage(String(id).slice(3));
-    return showTab(id, btn);
-}
+function openMenuItem(id, btn) { return showTab(id, btn); }
 
 function renderMenus() {
     const state = getMenuState();
     const visible = menuNavItems(state);
     const navHtml = visible.map(it => {
         const id = it.id;
-        const label = it.page ? escapeHtml(it.label) : it.label;
+        const label = it.label;
         return `<button type="button" data-tab="${id}" class="${id === currentNavId ? 'active' : ''}" onclick="openMenuItem('${String(id).replace(/'/g, '')}', this)">` +
             `<span class="material-icons">${it.icon}</span><span class="nav-label">${label}</span></button>`;
     }).join('');
@@ -1463,10 +1444,7 @@ function renderMenuEditor(state = getMenuState()) {
     const hiddenList = document.getElementById('menu-hidden');
     const hiddenWrap = document.getElementById('menu-hidden-wrap');
     if (!list) return;
-    // в режиме «страницы вместо блоков» редактируем те пункты, что есть в меню: «Записи», «Стена», «Настройки»
-    const pagesMode = menuPagesMode();
-    const inMode = id => !pagesMode || PAGES_MENU_BASE.includes(id);
-    list.innerHTML = state.order.filter(id => !state.hidden.includes(id) && inMode(id)).map(id => {
+    list.innerHTML = state.order.filter(id => !state.hidden.includes(id)).map(id => {
         const it = menuItem(id);
         return `<li class="menu-row" data-id="${id}">
             <span class="material-icons drag-handle" title="Перетащить" aria-label="Перетащить">drag_indicator</span>
@@ -1477,7 +1455,7 @@ function renderMenuEditor(state = getMenuState()) {
                 : `<button type="button" class="menu-row-btn is-remove" onclick="hideMenuItem('${id}')" aria-label="Убрать из меню"><span class="material-icons">remove_circle_outline</span></button>`}
         </li>`;
     }).join('');
-    const hiddenIds = state.hidden.filter(inMode);
+    const hiddenIds = state.hidden;
     if (hiddenList && hiddenWrap) {
         hiddenWrap.style.display = hiddenIds.length ? '' : 'none';
         hiddenList.innerHTML = hiddenIds.map(id => {
@@ -1489,52 +1467,6 @@ function renderMenuEditor(state = getMenuState()) {
             </li>`;
         }).join('');
     }
-    renderMenuPagesEditor(state);
-}
-
-// «Блоки как страницы»: выбор блока из списка (по разделам) и добавленные блоки
-function renderMenuPagesEditor(state = getMenuState()) {
-    const box = document.getElementById('menu-pages-list');
-    const sel = document.getElementById('menu-page-select');
-    if (!box || !sel) return;
-    const blocks = typeof pagesAllBlocks === 'function' ? pagesAllBlocks() : [];
-    const byId = Object.fromEntries(blocks.map(b => [b.id, b]));
-    box.innerHTML = state.pages.map(cid => {
-        const b = byId[cid];
-        const info = b || (typeof pagesCardInfo === 'function' ? pagesCardInfo(cid) : null);
-        const icon = info ? info.icon : 'help_outline';
-        const title = info ? info.title : 'Блок недоступен';
-        return `<li class="menu-row" data-id="${escapeHtml(cid)}">
-            <span class="material-icons menu-row-icon">${escapeHtml(icon)}</span>
-            <span class="menu-row-label">${escapeHtml(title)}</span>
-            <button type="button" class="menu-row-btn is-remove" onclick="removeMenuPage('${String(cid).replace(/'/g, '')}')" aria-label="Убрать из меню"><span class="material-icons">remove_circle_outline</span></button>
-        </li>`;
-    }).join('');
-    const groups = [];
-    blocks.filter(b => !state.pages.includes(b.id)).forEach(b => {
-        let g = groups.find(x => x.tab === b.tab);
-        if (!g) { g = { tab: b.tab, label: b.tabLabel, items: [] }; groups.push(g); }
-        g.items.push(b);
-    });
-    sel.innerHTML = '<option value="">Выбрать блок…</option>' + groups.map(g =>
-        `<optgroup label="${escapeHtml(typeof tr === 'function' ? tr(g.label) : g.label)}">${g.items.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</optgroup>`).join('');
-    sel.value = '';
-}
-
-function addMenuPage(cardId) {
-    if (!cardId) return;
-    const state = getMenuState();
-    if (!state.pages.includes(cardId)) state.pages.push(cardId);
-    saveMenuState(state);
-    if (typeof playSound === 'function') playSound('click');
-}
-
-function removeMenuPage(cardId) {
-    const state = getMenuState();
-    state.pages = state.pages.filter(id => id !== cardId);
-    saveMenuState(state);
-    // страница, которую убрали из меню, закрывается: открываем «Записи»
-    if (currentNavId === 'pg:' + cardId) showTab('transactions');
 }
 
 function hideMenuItem(id) {
@@ -1670,7 +1602,7 @@ setInterval(() => {
             localStorage.setItem('finance_lastAutoExport', today);
             if (transactions.length > 0) {
                 exportExcel({ silent: true }); // Триггерим выгрузку Excel
-                scheduleCloudSync(); // Заодно синхронизация с Google Диском
+                scheduleCloudSync(); // Заодно синхронизация с аккаунтом
             }
         }
     }
@@ -1698,117 +1630,6 @@ function capitalizeRu(str) {
     return str ? str.charAt(0).toLocaleUpperCase('ru-RU') + str.slice(1) : str;
 }
 
-function updateSplashClock() {
-    const now = new Date();
-    const time = formatAlmaty({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, now);
-    const longDate = capitalizeRu(formatAlmaty({ weekday: 'long', month: 'long', day: 'numeric' }, now));
-
-    const timeEl = document.getElementById('splash-time');
-    const dateEl = document.getElementById('splash-date');
-    const greetEl = document.getElementById('splash-greeting');
-    if (timeEl) timeEl.textContent = time;
-    if (dateEl) dateEl.textContent = longDate;
-    if (greetEl) {
-        const hour = Number(formatAlmaty({ hour: '2-digit', hourCycle: 'h23' }, now));
-        let greeting = 'Доброй ночи!';
-        if (hour >= 5 && hour < 12) greeting = 'Доброе утро!';
-        else if (hour >= 12 && hour < 18) greeting = 'Добрый день!';
-        else if (hour >= 18 && hour < 23) greeting = 'Добрый вечер!';
-        const tr = typeof window.t === 'function' ? window.t : (s => s); // перевод (js/i18n.js)
-        const own = (typeof uiPrefs !== 'undefined' && uiPrefs.welcome && uiPrefs.welcome.text) || ''; // 4.14.0: своё приветствие (js/welcome.js)
-        greetEl.textContent = own || (profileName ? tr(greeting).replace('!', `, ${profileName}!`) : greeting);
-    }
-}
-
-const WEATHER_ICONS = [
-    [[0], 'wb_sunny'], [[1, 2], 'wb_cloudy'], [[3], 'cloud'], [[45, 48], 'foggy'],
-    [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], 'umbrella'],
-    [[71, 73, 75, 77, 85, 86], 'ac_unit'], [[95, 96, 99], 'thunderstorm']
-];
-function weatherIcon(code) {
-    const hit = WEATHER_ICONS.find(([codes]) => codes.includes(code));
-    return hit ? hit[1] : 'thermostat';
-}
-
-let weatherRequestInFlight = false;
-let lastWeatherSuccess = 0;
-
-async function fetchWeather() {
-    const weatherEl = document.getElementById('splash-weather');
-    if (weatherRequestInFlight) return;
-
-    weatherRequestInFlight = true;
-    const previousMarkup = weatherEl ? weatherEl.innerHTML : '';
-    if (!lastWeatherSuccess) {
-        if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">thermostat</span> Алматы: загружаем погоду…';
-    }
-
-    // timezone=GMT: время наблюдения приходит в UTC и переводится в UTC+5 здесь (см. ALMATY_UTC_OFFSET_HOURS).
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=43.2389&longitude=76.8897&current=temperature_2m,apparent_temperature,weather_code&timezone=GMT&temperature_unit=celsius';
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    let timeoutId = null;
-
-    try {
-        if (controller) timeoutId = setTimeout(() => controller.abort(), 12000);
-        const response = await fetch(url, {
-            method: 'GET',
-            cache: 'no-store',
-            headers: { 'Accept': 'application/json' },
-            ...(controller ? { signal: controller.signal } : {})
-        });
-        if (!response.ok) throw new Error('Weather API HTTP ' + response.status);
-
-        const data = await response.json();
-        const current = data && data.current;
-        const temperature = Number(current && current.temperature_2m);
-        if (!current || !Number.isFinite(temperature)) throw new Error('No current weather data');
-
-        const code = Number(current.weather_code);
-        const descriptions = {
-            0: 'ясно', 1: 'преимущественно ясно', 2: 'переменная облачность', 3: 'пасмурно',
-            45: 'туман', 48: 'изморозь и туман', 51: 'слабая морось', 53: 'морось',
-            55: 'сильная морось', 56: 'слабая ледяная морось', 57: 'ледяная морось',
-            61: 'небольшой дождь', 63: 'дождь', 65: 'сильный дождь',
-            66: 'слабый ледяной дождь', 67: 'сильный ледяной дождь',
-            71: 'небольшой снег', 73: 'снег', 75: 'сильный снег', 77: 'снежные зёрна',
-            80: 'кратковременный дождь', 81: 'ливень', 82: 'сильный ливень',
-            85: 'снегопад', 86: 'сильный снегопад', 95: 'гроза',
-            96: 'гроза с небольшим градом', 99: 'гроза с сильным градом'
-        };
-        const feelsLike = Number(current.apparent_temperature);
-        const feelsText = Number.isFinite(feelsLike)
-            ? `, ощущается как ${Math.round(feelsLike)}°C` : '';
-        const observedMs = current.time ? Date.parse(String(current.time) + 'Z') : NaN;
-        const observedAt = Number.isFinite(observedMs)
-            ? formatAlmaty({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, new Date(observedMs))
-            : '';
-        const updatedText = observedAt ? ` · обновлено ${observedAt}` : '';
-        const description = descriptions[code] || 'текущая погода';
-        const tempText = `${temperature > 0 ? '+' : ''}${Math.round(temperature)}°C`;
-
-        if (weatherEl) {
-            weatherEl.innerHTML =
-                `<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">thermostat</span> ` +
-                `Алматы: ${Math.round(temperature)}°C, ${description}${feelsText}` +
-                `<span class="weather-updated" style="font-size:12px;opacity:.72;">${updatedText}</span>`;
-        }
-
-        lastWeatherSuccess = Date.now();
-    } catch (error) {
-        console.warn('Не удалось загрузить погоду Алматы:', error);
-        if (!lastWeatherSuccess) {
-            if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">cloud_off</span> Алматы: нет соединения с погодным сервисом';
-        } else if (weatherEl && previousMarkup && previousMarkup.includes('Алматы:') && !previousMarkup.includes('не удалось обновить')) {
-            weatherEl.innerHTML = previousMarkup + '<span style="font-size:12px;opacity:.7;"> · не удалось обновить</span>';
-        }
-    } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-        weatherRequestInFlight = false;
-    }
-}
-
-// --- КУРСЫ ВАЛЮТ (тенге за 1 USD / EUR / RUB): тихо кэшируются в finance_rates для конвертера валют и котировок ---
-// Несколько бесплатных источников без ключа, с поддержкой CORS: если один недоступен, берём следующий.
 const RATE_SOURCES = [
     { url: 'https://latest.currency-api.pages.dev/v1/currencies/kzt.json', parse: d => ({ usd: 1 / d.kzt.usd, eur: 1 / d.kzt.eur, rub: 1 / d.kzt.rub, date: d.date }) },
     { url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kzt.json', parse: d => ({ usd: 1 / d.kzt.usd, eur: 1 / d.kzt.eur, rub: 1 / d.kzt.rub, date: d.date }) },
@@ -1840,23 +1661,9 @@ async function fetchRates() {
     }
 }
 
-// Clock updates every second; weather and rates refresh periodically and retry on return online.
-setInterval(updateSplashClock, 1000);
-updateSplashClock();
-setTimeout(fetchWeather, 250);
 setTimeout(fetchRates, 400);
-setInterval(fetchWeather, 10 * 60 * 1000); // Актуальная погода: обновление каждые 10 минут
-setInterval(fetchRates, 30 * 60 * 1000);   // Курсы валют: обновление каждые 30 минут
-
-// Моментальное обновление при разворачивании приложения (возврат из фона)
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-        updateSplashClock();
-        fetchWeather();
-        fetchRates();
-    }
-});
-window.addEventListener('online', fetchWeather);
+setInterval(fetchRates, 30 * 60 * 1000); // курсы валют: каждые 30 минут
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fetchRates(); });
 window.addEventListener('online', fetchRates);
 
 // --- СИСТЕМА ПИН-КОДА И БИОМЕТРИИ ---
@@ -1875,25 +1682,17 @@ function hidePinScreen(delay) {
     setTimeout(() => { pinScreen.style.display = 'none'; }, delay);
 }
 
-function proceedFromSplash() {
-    safeStep('мелодия', () => playStartupChime()); // собственная мелодия запуска (звучит после жеста разблокировки)
-    document.getElementById('splash-screen').style.opacity = '0';
-    setTimeout(() => {
-        document.getElementById('splash-screen').style.display = 'none';
-        document.getElementById('splash-screen').classList.add('is-gone'); // на ПК заставку показывает CSS — класс её прячет
-        
-        // Если установлен ПИН и он ещё не введён (на ПК ПИН идёт раньше заставки), показываем экран блокировки
-        if (savedPin && !pinUnlocked) {
-            const pinScreen = document.getElementById('pin-screen');
-            pinScreen.style.opacity = '';
-            pinScreen.style.pointerEvents = '';
-            pinScreen.style.display = 'flex';
-            if (bioEnabled) {
-                document.getElementById('bio-login-btn').style.visibility = 'visible';
-                loginWithBiometrics();
-            }
-        }
-    }, 500);
+// Если задан ПИН-код, он спрашивается сразу при открытии
+function showPinIfNeeded() {
+    if (!savedPin || pinUnlocked) return;
+    const pinScreen = document.getElementById('pin-screen');
+    pinScreen.style.opacity = '';
+    pinScreen.style.pointerEvents = '';
+    pinScreen.style.display = 'flex';
+    if (bioEnabled) {
+        document.getElementById('bio-login-btn').style.visibility = 'visible';
+        loginWithBiometrics();
+    }
 }
 
 function addPinDigit(d) {
@@ -2137,141 +1936,18 @@ window.addEventListener('DOMContentLoaded', () => {
         if (T[appLang]) foot.innerHTML = T[appLang];
     }
 
-    // Авто-пропуск заставки на ПК
-    if (window.innerWidth >= 769) {
-        let splash = document.getElementById('splash-screen');
-        if (splash) splash.style.display = 'none';
-        
-        if (savedPin) {
-            let pinScreen = document.getElementById('pin-screen');
-            if (pinScreen) pinScreen.style.display = 'flex';
-            if (bioEnabled) {
-                let bioBtn = document.getElementById('bio-login-btn');
-                if (bioBtn) bioBtn.style.visibility = 'visible';
-                if (typeof loginWithBiometrics === 'function') loginWithBiometrics();
-            }
-        }
-    }
+    showPinIfNeeded();
 });
 
-// SLIDE TO UNLOCK LOGIC — Pointer Events work with touch, mouse and stylus.
-let splashSliderInitialized = false;
-
-function initSlider() {
-    const thumb = document.getElementById('slider-thumb');
-    const container = document.getElementById('slider-container');
-    if (!thumb || !container || splashSliderInitialized) return;
-    splashSliderInitialized = true;
-
-    let dragging = false;
-    let activePointerId = null;
-    let startX = 0;
-    let currentX = 0;
-    let maxDrag = 0;
-    let unlocked = false;
-
-    function measure() {
-        const thumbWidth = thumb.getBoundingClientRect().width || thumb.offsetWidth;
-        maxDrag = Math.max(0, container.clientWidth - thumbWidth - 8);
-        if (!dragging && !unlocked) thumb.style.transform = 'translate3d(0,0,0)';
-    }
-
-    function onStart(event) {
-        if (unlocked || dragging) return;
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
-        measure();
-        if (maxDrag < 20) return;
-
-        dragging = true;
-        activePointerId = event.pointerId;
-        startX = event.clientX;
-        currentX = 0;
-        thumb.style.transition = 'none';
-        thumb.classList.add('is-dragging');
-
-        // Capture pointer so the gesture continues even if the finger leaves the knob.
-        try { thumb.setPointerCapture(event.pointerId); } catch (_) {}
-        if (event.cancelable) event.preventDefault();
-    }
-
-    function onMove(event) {
-        if (!dragging || (activePointerId !== null && event.pointerId !== activePointerId)) return;
-        currentX = Math.max(0, Math.min(event.clientX - startX, maxDrag));
-        thumb.style.transform = `translate3d(${currentX}px,0,0)`;
-        if (event.cancelable) event.preventDefault();
-    }
-
-    function reset() {
-        thumb.style.transition = 'transform .22s ease';
-        thumb.style.transform = 'translate3d(0,0,0)';
-        thumb.classList.remove('is-dragging');
-        currentX = 0;
-    }
-
-    function onEnd(event) {
-        if (!dragging || (event && activePointerId !== null && event.pointerId !== activePointerId)) return;
-        dragging = false;
-        activePointerId = null;
-        thumb.classList.remove('is-dragging');
-
-        if (currentX >= maxDrag * 0.78) {
-            unlocked = true;
-            thumb.style.transition = 'transform .12s ease';
-            thumb.style.transform = `translate3d(${maxDrag}px,0,0)`;
-            container.setAttribute('aria-valuenow', '100');
-            container.setAttribute('aria-label', 'Разблокировано');
-            setTimeout(() => {
-                if (typeof proceedFromSplash === 'function') proceedFromSplash();
-            }, 140);
-        } else {
-            reset();
-        }
-    }
-
-    thumb.addEventListener('pointerdown', onStart, { passive: false });
-    document.addEventListener('pointermove', onMove, { passive: false });
-    document.addEventListener('pointerup', onEnd);
-    document.addEventListener('pointercancel', onEnd);
-    thumb.addEventListener('lostpointercapture', () => {
-        if (dragging) onEnd({ pointerId: activePointerId });
-    });
-
-    // Keyboard accessibility: focus the slider and press Enter/Space to unlock.
-    container.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            if (!unlocked) {
-                unlocked = true;
-                container.setAttribute('aria-valuenow', '100');
-                proceedFromSplash();
-            }
-        }
-    });
-
-    window.addEventListener('resize', measure);
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
-    requestAnimationFrame(measure);
+// Сумма в тенге для подписей
+function fmtTenge(n) {
+    return Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₸';
 }
 
 // --- КАТЕГОРИИ (4.14.0) ---
 // Все категории — свои: customCategories = [{ id, name, parent? }]. parent — id раздела: так делаются подкатегории
 // («Семья» → «Отец», «Мать», «Коты»). В записи подкатегория хранится как «Семья: Отец» — статистика складывает её в «Семья»,
-// картинка без своей берётся у раздела. У нового пользователя категорий нет совсем. Администратору один раз (после первой
-// синхронизации) добавляются его прежние рабочие категории (ниже), дальше их можно менять и удалять как любые другие.
-const categoryOptions = [
-    "Паковка Вб",
-    "Паковка Озон",
-    "Паковка Каспи",
-    "Доставка",
-    "Смена",
-    "Инвентаризация",
-    "Еда",
-    "Магазин",
-    "Тэму",
-    "Подписка",
-    "Другое"
-];
-
+// картинка без своей берётся у раздела. У нового пользователя категорий нет совсем. Их можно менять и удалять.
 function showCategories() {
     filterCategories();
     let drop = document.getElementById('category-dropdown');
@@ -2453,24 +2129,6 @@ function addSubcategoryPrompt(parentId) {
     if (!p) return;
     const name = prompt(`Новая подкатегория в «${p.name}»:`, '');
     if (name !== null) addCustomCategory(name, { parent: p.id });
-}
-
-// Администратору — его прежние рабочие категории, один раз и только после синхронизации (чтобы не вернуть удалённые на другом устройстве)
-function seedAdminCategories() {
-    try {
-        if (typeof isAdminUser !== 'function' || !isAdminUser() || typeof uiPrefs === 'undefined' || uiPrefs.catsSeeded) return;
-        const deleted = (typeof getSyncMeta === 'function' && (getSyncMeta().deleted || {}).cats) || {};
-        let added = 0;
-        categoryOptions.forEach((name, i) => {
-            const id = 'catdef' + i;
-            if (deleted[id] || catById(id) || catTops().some(c => c.name.toLowerCase() === name.toLowerCase())) return;
-            customCategories.push({ id, name });
-            added++;
-        });
-        uiPrefs.catsSeeded = true;
-        if (typeof commitUiPrefs === 'function') commitUiPrefs();
-        if (added) updateUI(true);
-    } catch (e) { console.warn('seedAdminCategories', e); }
 }
 
 function renderCategorySettings() {

@@ -26,24 +26,6 @@
         return;
     }
 
-    // ---------- Вход через Google: в браузере, токен возвращается в приложение ----------
-    window.mmGoogleStart = () => {
-        const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-        localStorage.setItem('finance_g_state', JSON.stringify({ state, at: Date.now() }));
-        app.openLogin(state, cloudUser ? cloudUser.email : '');
-    };
-    window.mmGoogleToken = (token, expires, state) => {
-        let want = null;
-        try { want = JSON.parse(localStorage.getItem('finance_g_state') || 'null'); } catch (e) {}
-        // принимаем только ответ на вход, который сами начали не больше 10 минут назад
-        if (!want || !token || want.state !== state || Date.now() - want.at > 600000) return;
-        localStorage.removeItem('finance_g_state');
-        storeToken(token, expires);
-        fetchGoogleProfile()
-            .then(() => { renderCloudUi(); return runCloudSync({ manual: true }); })
-            .catch(e => { console.warn(e); alert(describeAuthError(e)); });
-    };
-
     // ---------- Отпечаток ----------
     let bioDone = null;
     window.mmBioAsk = title => new Promise(resolve => {
@@ -88,17 +70,11 @@
         const pin = document.getElementById('pin-screen');
         return !!localStorage.getItem('finance_pin') && (!pinUnlocked || (pin && pin.style.display !== 'none'));
     };
-    const splashShown = () => {
-        const s = document.getElementById('splash-screen');
-        return !!s && getComputedStyle(s).display !== 'none';
-    };
-    let waiting = '', waitTimer = null, splashSkipped = false;
+    let waiting = '', waitTimer = null;
     window.mmAction = name => {
         waiting = name || app.takeAction();
         if (!waiting || waitTimer) return;
-        splashSkipped = false;
         waitTimer = setInterval(() => {
-            if (splashShown()) { if (!splashSkipped) { splashSkipped = true; proceedFromSplash(); } return; }
             if (locked()) return; // сначала ПИН-код или отпечаток
             clearInterval(waitTimer); waitTimer = null;
             const what = waiting; waiting = '';

@@ -1,12 +1,10 @@
 // --- АККАУНТ MY MONEY: регистрация по почте и паролю для любого пользователя (4.13.0) ---
 // Вход не через Google: любой человек заводит аккаунт своей почтой и паролем, данные хранятся в облаке Firebase
 // (проект money99774 — тот же, что раньше был у входа по email; js/cloud.js → LEGACY_FIREBASE_CONFIG).
-// Где лежат данные: Realtime Database, ветка users/<uid>/mm — весь снимок данных (как файл на Google Диске) строкой JSON.
+// Где лежат данные: Realtime Database, ветка users/<uid>/mm — весь снимок данных  строкой JSON.
 // Правила базы пускают каждого только в свою ветку users/<uid>: чужие данные не прочитать.
-// Синхронизация та же, что с Google Диском (mergeSnapshots из js/cloud.js): записи сливаются поштучно, удаления — «надгробиями».
-// Можно пользоваться и аккаунтом, и Google Диском одновременно — данные сольются в обоих местах.
+// Слияние — mergeSnapshots из js/cloud.js: записи сливаются поштучно, удаления — «надгробиями».
 // Старые данные: если в аккаунте лежат записи прежней версии (users/<uid>/tx, subs…), при первом входе они переносятся сами.
-// Фото чеков и свои звуки остаются только на Google Диске (в аккаунт не загружаются — слишком большие).
 
 const ACCOUNT_APP_NAME = 'mm-account'; // отдельный экземпляр Firebase: не мешает переносу из старого аккаунта (js/cloud.js)
 const ACCOUNT_KEYS = { lastRemote: 'finance_acct_remote_at', lastLocal: 'finance_acct_local_hash', lastSync: 'finance_acct_last_sync', user: 'finance_acct_user' };
@@ -260,10 +258,6 @@ async function runAccountSync({ manual = false } = {}) {
             }
             localStorage.setItem(ACCOUNT_KEYS.lastRemote, String(newRemoteAt));
             localStorage.setItem(ACCOUNT_KEYS.lastLocal, acctHash(snapshotKey(localSnapshot())));
-            // изменения пришли из аккаунта — передать их и на Google Диск, если он подключён
-            if (typeof cloudUser !== 'undefined' && cloudUser && snapshotKey(merged) !== snapshotKey(remote || {})) {
-                try { localStorage.setItem(CLOUD_KEYS.dirty, '1'); } catch (e) {}
-            }
         }
         localStorage.setItem(ACCOUNT_KEYS.lastSync, String(Date.now()));
         setAccountStatus('ok');
@@ -275,6 +269,33 @@ async function runAccountSync({ manual = false } = {}) {
     } finally {
         acctSyncRunning = false;
         if (acctSyncAgain) { acctSyncAgain = false; scheduleAccountSync(400); }
+    }
+}
+
+// ---------- Проверка сохранности: читаем копию из облака и сверяем с этим устройством ----------
+async function acctVerify() {
+    const box = document.getElementById('acct-verify-result');
+    if (!box) return;
+    const say = (text, state) => { box.textContent = text; box.className = 'hint acct-check is-' + state; box.style.display = ''; };
+    if (!acctUser) { say('Сначала войдите в аккаунт.', 'bad'); return; }
+    if (!navigator.onLine) { say('Нет интернета — проверить нельзя.', 'bad'); return; }
+    say('Проверяем…', 'wait');
+    try {
+        if (!await runAccountSync({ manual: true })) { say('Не удалось синхронизироваться: ' + (acctStatus.message || 'повторите позже'), 'bad'); return; }
+        const db = (await loadAccountSdk()).database();
+        const json = (await db.ref('users/' + acctUser.uid + '/mm/json').once('value')).val();
+        const remote = json ? JSON.parse(json) : {};
+        const have = new Map(asList(remote.tx).map(t => [String(t.id), t]));
+        const lost = transactions.filter(t => { const r = have.get(String(t.id)); return !r || r.amount !== t.amount || r.type !== t.type; }).length;
+        const subs = new Set(asList(remote.subs).map(s => String(s.id)));
+        const lostSubs = subscriptions.filter(s => !subs.has(String(s.id))).length;
+        const sum = type => Math.round(asList(remote.tx).filter(t => t.type === type).reduce((n, t) => n + (Number(t.amount) || 0), 0)).toLocaleString('ru-RU');
+        const total = `В аккаунте ${acctUser.email}: записей — ${have.size} (доходы ${sum('income')} ₸, расходы ${sum('expense')} ₸), подписок — ${subs.size}.`;
+        if (lost || lostSubs) say(`Не всё дошло: нет записей — ${lost}, подписок — ${lostSubs}. ${total}`, 'bad');
+        else if (!have.size) say('В аккаунте пока нет ни одной записи, и на этом устройстве тоже. Загрузите файл копии в «Локальные данные».', 'bad');
+        else say('✅ Всё в порядке: все записи этого устройства есть в облаке. ' + total, 'ok');
+    } catch (e) {
+        say(acctErrorText(e), 'bad');
     }
 }
 

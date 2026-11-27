@@ -62,7 +62,6 @@ public class MainActivity extends Activity {
     private ImageView cover;
     private boolean loaded;
     private volatile String action = "";
-    private String loginResult;
     private SpeechRecognizer speech;
     private String speechLang = "ru-RU";
 
@@ -119,10 +118,6 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
                 uncover();
-                if (loginResult != null) {
-                    js(loginResult);
-                    loginResult = null;
-                }
             }
 
             @Override
@@ -173,21 +168,11 @@ public class MainActivity extends Activity {
         handle(intent);
     }
 
-    /** Ярлык, виджет, кнопка уведомления или возвращение из браузера после входа. */
+    /** Ярлык, виджет или кнопка уведомления. */
     private void handle(Intent intent) {
         if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         String name = intent.getAction() == null ? "" : intent.getAction();
-        Uri data = intent.getData();
-        if (data != null && "mymoney".equals(data.getScheme()) && "google-login".equals(data.getHost())) {
-            String token = data.getQueryParameter("token"), state = data.getQueryParameter("state"),
-                    expires = data.getQueryParameter("expires");
-            if (token == null || state == null) return;
-            // сайт сам сверит state: чужой ответ он не примет
-            String code = "window.mmGoogleToken&&mmGoogleToken(" + JSONObject.quote(token) + "," + JSONObject.quote(expires == null ? "" : expires)
-                    + "," + JSONObject.quote(state) + ")";
-            if (loaded) js(code);
-            else loginResult = code;
-        } else if (name.startsWith(ACTIONS)) {
+        if (name.startsWith(ACTIONS)) {
             action = name.substring(ACTIONS.length()).toLowerCase(java.util.Locale.ROOT);
             if (loaded) js("window.mmAction&&mmAction()");
         }
@@ -391,21 +376,6 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
-        }
-
-        /** Вход через Google — в обычном браузере (внутри приложения Google его запрещает). */
-        @JavascriptInterface
-        public void openLogin(String state, String hint) {
-            if (!state.matches("[a-f0-9]{32}")) return;
-            Uri url = Uri.parse(HOME + "applogin.html").buildUpon()
-                    .appendQueryParameter("state", state).appendQueryParameter("hint", hint).build();
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, url));
-                } catch (ActivityNotFoundException e) {
-                    say("Не найден браузер");
-                }
-            });
         }
 
         @JavascriptInterface

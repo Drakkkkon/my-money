@@ -33,8 +33,6 @@ function swipeToTab(dir) {
 // Свайп не срабатывает в полях ввода, в окнах поверх страницы и там, где что-то само листается вбок
 function swipeBlocked(target) {
     if (document.querySelector('.export-sheet-overlay, .card.is-maximized, #entry:not([hidden])')) return true;
-    const splash = document.getElementById('splash-screen');
-    if (splash && splash.style.display !== 'none' && splash.offsetParent !== null) return true;
     const pin = document.querySelector('.pin-screen');
     if (pin && pin.offsetParent !== null && getComputedStyle(pin).display !== 'none') return true;
     if (!target || !target.closest) return false;

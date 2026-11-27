@@ -47,33 +47,6 @@
 <body>
 
     <!-- ЗАСТАВКА (SPLASH SCREEN) -->
-    <div id="splash-screen" class="splash-screen">
-        <div class="splash-content" data-title="Добро пожаловать">
-            <h1 id="splash-greeting" style="font-size: 32px; font-weight: 700; margin-bottom: 5px;">Доброе утро!</h1>
-            <div id="splash-weather" style="font-size: 16px; opacity: 0.9;"><span class="material-icons" style="vertical-align:middle; font-size:18px;">thermostat</span> Загрузка погоды...</div>
-            
-            <div class="splash-center" style="margin-top: 60px;">
-                <div id="splash-time" style="font-size: 64px; font-weight: bold; letter-spacing: 2px;">00:00</div>
-                <div id="splash-date" style="font-size: 18px; opacity: 0.8; margin-top: 5px;">1 января, Понедельник</div>
-                <!-- Пара котировок акций (выбираются в разделе «Котировки», js/quotes.js) -->
-                <div id="splash-quotes" class="splash-quotes" aria-label="Котировки акций"></div>
-                <!-- Баланс и траты за сегодня (js/layout.js) -->
-                <div id="splash-extra" class="splash-extra"></div>
-            </div>
-        </div>
-        
-        <div class="slider-container" id="slider-container" role="slider" aria-label="Проведите вправо, чтобы разблокировать" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-
-            <div class="slider-track">
-                <span class="slider-text">разблокируйте</span>
-            </div>
-            <div class="slider-thumb" id="slider-thumb">
-                <span class="material-icons" style="font-size: 32px; color: #333;">chevron_right</span>
-            </div>
-        </div>
-
-    </div>
-
     <!-- ЭКРАН ПИН-КОДА -->
     <div id="pin-screen" class="pin-screen" style="display:none;">
         <h2 style="margin-bottom: 20px;">Введите ПИН-код</h2>
@@ -255,43 +228,6 @@
                 </div>
 
                 <!-- ЦЕЛИ: приоритетные вещи (js/goals.js) -->
-                <div id="wishlist" class="tab" style="display:none;">
-                    <!-- Список покупок (js/shopping.js) -->
-                    <div class="card card-wide shop-card" id="shop-card">
-                        <h3><span class="material-icons">shopping_cart</span> Список покупок</h3>
-                        <p class="hint">Впишите покупки (по одной в строке или через запятую) или вставьте сообщение со списком целиком — приложение само разложит его по пунктам.</p>
-                        <textarea id="shop-input" rows="3" placeholder="Например: молоко 2 шт, хлеб, яйца 10, сыр 1500 тг"></textarea>
-                        <div class="shop-preview" id="shop-preview"></div>
-                        <div class="shop-add-row">
-                            <input type="text" id="shop-store" list="pr-stores" placeholder="Магазин (необязательно)" maxlength="40">
-                            <button type="button" class="btn-secondary" onclick="pasteShoppingText()" title="Вставить из буфера обмена"><span class="material-icons">content_paste</span> Вставить</button>
-                            <button type="button" class="btn-primary" onclick="addShoppingFromInput()"><span class="material-icons">add</span> В список</button>
-                        </div>
-                        <p class="hint shop-summary" id="shop-summary"></p>
-                        <div class="shop-list" id="shop-list"></div>
-                        <div class="btn-group">
-                            <button type="button" class="btn-secondary" onclick="copyShoppingList()"><span class="material-icons">content_copy</span> Скопировать список</button>
-                            <button type="button" class="btn-secondary" onclick="clearBoughtItems()"><span class="material-icons">remove_done</span> Убрать купленное</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- КОТИРОВКИ АКЦИЙ (js/quotes.js) -->
-                <div id="quotes" class="tab" style="display:none;">
-                    <div class="card card-wide quotes-info-card" id="quotes-info-card">
-                        <h3><span class="material-icons">candlestick_chart</span> Котировки акций</h3>
-                        <p class="hint">Цены акций популярных компаний и ваших компаний. <span class="material-icons inline-icon">wb_twilight</span> — показывать на заставке (до 3). Кнопка «+ Добавить компанию» ищет любую компанию мира.</p>
-                        <p class="hint quotes-status" id="quotes-status" aria-live="polite"></p>
-                        <div class="btn-group">
-                            <button type="button" class="btn-primary" onclick="fetchQuotes(undefined, { force: true })"><span class="material-icons">refresh</span> Обновить</button>
-                            <button type="button" class="btn-secondary" onclick="openQuoteSearch()"><span class="material-icons">add</span> Добавить компанию</button>
-                        </div>
-                        <button type="button" class="btn-secondary btn-block" id="quotes-show-hidden" style="display:none;" onclick="showHiddenQuotes()"><span class="material-icons">visibility</span> Показать скрытые</button>
-                    </div>
-                    <!-- Здесь js/quotes.js рисует окна: «Мои котировки», «Технологии США», «Казахстан», «Мировые компании» -->
-                </div>
-
-                <!-- ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ (js/experimental.js рисует содержимое) -->
                 <div id="experimental" class="tab" style="display:none;">
                     <div id="exp-root"></div>
                 </div>
@@ -315,7 +251,7 @@
                         <h3><span class="material-icons">account_circle</span> Аккаунт My Money</h3>
 
                         <div id="acct-logged-out">
-                            <p class="hint">Аккаунт по почте и паролю — для всех, у кого нет Google или кто не хочет им пользоваться. Данные хранятся в облаке и синхронизируются между вашими устройствами. Ваши записи видны только вам.</p>
+                            <p class="hint">Войдите по почте и паролю — данные будут храниться в облаке и синхронизироваться между вашими устройствами. Ваши записи видны только вам.</p>
                             <div class="acct-tabs" role="tablist">
                                 <button type="button" class="acct-tab is-on" data-mode="login" onclick="acctSwitch('login')">Вход</button>
                                 <button type="button" class="acct-tab" data-mode="register" onclick="acctSwitch('register')">Регистрация</button>
@@ -340,6 +276,8 @@
                         </div>
 
                         <div id="acct-logged-in" style="display:none;">
+                            <button type="button" class="btn-primary btn-block" onclick="acctVerify()"><span class="material-icons">verified_user</span> Проверить сохранность данных</button>
+                            <p class="hint acct-check" id="acct-verify-result" role="status" style="display:none;"></p>
                             <div class="google-account">
                                 <span class="material-icons acct-avatar">account_circle</span>
                                 <p>Вы вошли как:<br><strong id="acct-who"></strong></p>
@@ -364,34 +302,9 @@
                         </div>
                     </div>
 
-                    <div class="card sync-card" id="auth-section">
-                        <h3><span class="material-icons">add_to_drive</span> Аккаунт Google (Google Диск)</h3>
-
-                        <div id="auth-logged-out">
-                            <p class="hint">Войдите через Google, чтобы все данные хранились на вашем Google Диске (папка «My Money») и автоматически синхронизировались между телефоном, планшетом и ПК. Приложение видит только свои файлы, а не весь Диск.</p>
-                            <button type="button" class="btn-primary btn-google" onclick="signInWithGoogle()"><span class="material-icons">login</span> Войти через Google</button>
-                            <p class="hint google-setup-hint" id="google-setup-hint" style="display:none;"></p>
-                        </div>
-
-                        <div id="auth-logged-in" style="display:none;">
-                            <div class="google-account">
-                                <img id="google-avatar" class="google-avatar" alt="" referrerpolicy="no-referrer" style="display:none;">
-                                <p>Вы вошли как:<br><strong id="user-email-display"></strong></p>
-                            </div>
-                            <p class="hint cloud-status" id="cloud-status"></p>
-                            <button type="button" class="btn-primary" id="cloud-reconnect-btn" style="display:none;" onclick="reconnectGoogle()"><span class="material-icons">refresh</span> Продолжить синхронизацию</button>
-                            <div class="btn-group">
-                                <button type="button" class="btn-primary" onclick="syncNowButton()"><span class="material-icons">sync</span> Синхронизировать</button>
-                                <button type="button" class="btn-secondary" onclick="signOutGoogle()"><span class="material-icons">logout</span> Выйти</button>
-                            </div>
-                        </div>
-
-                        <p class="hint">Был вход по email в старых версиях? Просто войдите в «Аккаунт My Money» выше с той же почтой и паролем — записи перенесутся сами.</p>
-                    </div>
-
                     <div class="card" id="profile-section">
                         <h3><span class="material-icons">badge</span> Профиль</h3>
-                        <p class="hint">Имя показывается в приветствии и в названиях выгрузок: <b>дата_время_имя</b>, например 2026-11-01_14-30_Айдар.xlsx. Сохраняется в вашем аккаунте Google вместе с остальными данными.</p>
+                        <p class="hint">Имя показывается в названиях выгрузок: <b>дата_время_имя</b>, например 2026-11-01_14-30_Айдар.xlsx. Сохраняется в вашем аккаунте вместе с остальными данными.</p>
                         <input type="text" id="profile-name" placeholder="Имя пользователя" maxlength="40" autocomplete="name">
                         <button type="button" class="btn-primary" onclick="saveProfileName()"><span class="material-icons">save</span> Сохранить имя</button>
                     </div>
@@ -425,6 +338,7 @@
                                 <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importBackup(event)">
                             </label>
                         </div>
+                        <p class="hint">«Загрузить файл» добавляет записи из копии и ничего не удаляет.</p>
                         <button type="button" class="export-btn" style="background:#d32f2f; margin-top: 15px;" onclick="clearAllData()"><span class="material-icons">delete_forever</span> Сбросить всё</button>
                     </div>
 
@@ -462,17 +376,6 @@
                         <div id="layout-settings"></div>
                     </div>
 
-                    <div class="card admin-card" id="admin-card" hidden>
-                        <h3><span class="material-icons">admin_panel_settings</span> Администратор: пользователи</h3>
-                        <p class="hint">Кто вошёл в приложение и что делает. Видно только аккаунту администратора; данные собираются только с согласия пользователей.</p>
-                        <div id="admin-panel"></div>
-                    </div>
-
-                    <div class="card activity-card" id="activity-card" hidden>
-                        <h3><span class="material-icons">visibility</span> Журнал действий</h3>
-                        <div id="activity-settings"></div>
-                    </div>
-
                     <div class="card voice-card" id="voice-card">
                         <h3><span class="material-icons">record_voice_over</span> Голосовой ввод</h3>
                         <div id="voice-settings"></div>
@@ -506,13 +409,6 @@
                         <h4 class="menu-editor-subtitle">Как показывать категории</h4>
                         <div id="cat-view-settings"></div>
                     </div>
-
-                    <!-- 4.14.0: экран приветствия — как было / приветствие с картинкой или анимацией / без экрана (js/welcome.js) -->
-                    <div class="card welcome-card" id="welcome-card">
-                        <h3><span class="material-icons">waving_hand</span> Экран приветствия</h3>
-                        <div id="welcome-settings"></div>
-                    </div>
-
                     <div class="card menu-editor-card">
                         <h3><span class="material-icons">menu_open</span> Пункты меню</h3>
                         <p class="hint">Перетащите пункт за <span class="material-icons inline-icon">drag_indicator</span>, чтобы поменять порядок. <span class="material-icons inline-icon">remove_circle_outline</span> убирает пункт из меню, <span class="material-icons inline-icon">add_circle_outline</span> возвращает. «Настройки» убрать нельзя.</p>
@@ -520,12 +416,6 @@
                         <div id="menu-hidden-wrap" style="display:none;">
                             <h4 class="menu-editor-subtitle">Убранные пункты</h4>
                             <ul class="menu-editor" id="menu-hidden"></ul>
-                        </div>
-                        <div class="menu-pages-box" id="menu-pages-box">
-                            <h4 class="menu-editor-subtitle">Блоки как страницы меню</h4>
-                            <p class="hint">Работает в режиме «Страницы вместо блоков» (Разметка и меню): в меню остаются «Записи» и «Настройки», а любой блок можно добавить отдельным пунктом. Выберите блок из списка — он появится в меню перед «Настройками».</p>
-                            <ul class="menu-editor" id="menu-pages-list"></ul>
-                            <label class="field-inline menu-page-pick"><span>Добавить блок</span><select id="menu-page-select" onchange="addMenuPage(this.value)" aria-label="Добавить блок в меню страницей"></select></label>
                         </div>
                         <button type="button" class="btn-secondary btn-block" onclick="resetMenu()"><span class="material-icons">restart_alt</span> Вернуть стандартное меню</button>
                     </div>
@@ -548,7 +438,15 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.22.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.23.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Google Диск отключён; данные хранятся в аккаунте My Money, добавлена проверка сохранности.</li>
+                                    <li>Только страницы. Убраны котировки, покупки и экран приветствия.</li>
+                                    <li>Вместо «Масштаб» — кнопка «Скрыть». Восстановление из копии больше ничего не удаляет.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.22.0 «Экстра»</h4>
                                 <ul>
                                     <li>Окно записи сделано заново.</li>
                                     <li>Убраны разделы «Зарплата», «Цены», «Стена», цели, чек по фото, «Мой банк» и калькулятор. Записи и данные не стираются.</li>
@@ -952,7 +850,7 @@
             </main>
         </div>
 
-        <button type="button" class="fab-sync" onclick="syncNowButton()" title="Синхронизировать с Google Диском">
+        <button type="button" class="fab-sync" onclick="syncNowButton()" title="Синхронизировать с аккаунтом My Money">
             <span class="material-icons">sync</span>
         </button>
 
@@ -1022,9 +920,7 @@
     <script src="js/importer.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/emoji.js"></script>
-    <script src="js/quotes.js"></script>
     <script src="js/currency.js"></script>
-    <script src="js/shopping.js"></script>
     <script src="js/notify.js"></script>
     <script src="js/fonts.js"></script>
     <script src="js/icon.js"></script>
@@ -1037,17 +933,16 @@
     <script src="js/exportdlg.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/script.js"></script>
-    <script src="js/welcome.js"></script>
     <!-- 4.18.0: «Экспериментальные функции» (подключается после script.js) -->
     <script src="js/experimental.js"></script>
     <!-- 4.5: тема «Windows 95_Пуск» — значки и рабочий стол; идёт после script.js, подменяет showTab только пока тема выбрана -->
     <script src="js/desk95-icons.js"></script>
     <script src="js/desk95.js"></script>
+    <script src="js/desk95-tools.js"></script>
     <!-- 4.7: меню окон, значки блоков на рабочем столе, часы на панели задач и масштаб окон (используют общий объект window.DESK95 из desk95.js) -->
     <script src="js/desk95-menu.js"></script>
     <script src="js/desk95-desktop.js"></script>
-    <script src="js/desk95-tools.js"></script>
-    <!-- 4.8.0: тема «Android» — волна-отклик при нажатии (работает только при html[data-w95="android"]) -->
+        <!-- 4.8.0: тема «Android» — волна-отклик при нажатии (работает только при html[data-w95="android"]) -->
     <script src="js/android.js"></script>
     <!-- 4.20.0: приложение Android (APK): уведомления, обновление, сохранение файлов -->
     <script src="js/apk.js"></script>

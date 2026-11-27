@@ -4,7 +4,7 @@
 // Важно: запрос самой страницы (navigate) нельзя пересоздавать с параметрами — браузер выдаёт ошибку,
 // и раньше из-за этого всегда открывалась старая копия index.html из кэша (в установленном приложении
 // старая страница + новые скрипты ломали запуск). Теперь страница запрашивается по адресу.
-const CACHE = 'my-money-v41';
+const CACHE = 'my-money-v42';
 const CORE = [
     './',
     'index.html',
@@ -27,10 +27,9 @@ const CORE = [
     'js/desk95-walls.js',
     'js/desk95-icons.js',
     'js/desk95.js',
+    'js/desk95-tools.js',
     'js/desk95-menu.js',
     'js/desk95-desktop.js',
-    'js/desk95-tools.js',
-    'js/sizes.js',
     'js/admin.js',
     'js/voice.js',
     'js/voiceengines.js',
@@ -41,9 +40,7 @@ const CORE = [
     'js/importer.js',
     'js/layout.js',
     'js/emoji.js',
-    'js/quotes.js',
     'js/currency.js',
-    'js/shopping.js',
     'js/notify.js',
     'js/apk.js',
     'js/config.js',
@@ -58,7 +55,6 @@ const CORE = [
     'js/exportdlg.js',
     'js/dialogs.js',
     'js/script.js',
-    'js/welcome.js',
     'manifest.webmanifest',
     'images/icon-192.png',
     'images/logo.png',
@@ -116,7 +112,7 @@ const CORE = [
     'js/entry.js',
     'js/ru.js',
     'js/home.js',
-    'applogin.html',
+    
     'images/icon-512.png'
 ];
 

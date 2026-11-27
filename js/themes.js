@@ -583,7 +583,7 @@ function openThemeEditor(editId = '') {
                 <label class="te-field"><span>Основа: вид окон, кнопок и звуки</span><select id="te-base">${baseOptions}</select></label>
                 <div class="te-colors">${colorInputs}</div>
                 <label class="te-check"><input type="checkbox" id="te-pattern"${s.patternOff ? '' : ' checked'}> <span>Узор / картинка на фоне (как у основы)</span></label>
-                <p class="hint">Изменения видны сразу. Тема сохраняется на этом устройстве и в аккаунте Google.</p>
+                <p class="hint">Изменения видны сразу. Тема сохраняется на этом устройстве и в аккаунте My Money.</p>
             </div>
             <div class="export-sheet-actions">
                 <button type="button" class="btn-primary" data-act="save"><span class="material-icons">save</span> Сохранить</button>
@@ -688,7 +688,7 @@ function saveThemeFromEditor(asNew) {
     applyTheme(id);
     if (typeof playSound === 'function') playSound('success');
     if (typeof showToast === 'function') showToast(`Тема «${entry.name}» сохранена в папку «${entry.folder}»`);
-    if (typeof updateUI === 'function') updateUI(true); // отправить в аккаунт Google
+    if (typeof updateUI === 'function') updateUI(true); // отправить в аккаунт
 }
 
 function deleteCustomTheme(id) {

@@ -1,7 +1,7 @@
 // --- СВОИ ЗВУКИ ПОЛЬЗОВАТЕЛЯ ---
 // Настройки → «Звуки» → «Выбрать звуки»: для каждого события можно выбрать свой файл, взять звук из «Моих звуков»,
 // выключить звук или вернуть звук темы. Выбор делается для текущей темы или для всех тем сразу.
-// Все добавленные файлы лежат в библиотеке «Мои звуки» (soundLibrary): на устройстве (IndexedDB) и на Google Диске
+// Все добавленные файлы лежат в библиотеке «Мои звуки» (soundLibrary): на устройстве (IndexedDB)
 // (папка «My Money»). Библиотека и выбор (customSoundMeta, themeSoundMeta) синхронизируются с другими устройствами.
 // Проигрывание — js/sound.js (playCustomSound).
 
@@ -258,7 +258,7 @@ async function playSoundById(id) {
     if (!ctx) return;
     if (!customSoundBuffers[id]) await prepareCustomSound(id);
     const buffer = customSoundBuffers[id];
-    if (!buffer) { showToast('Звук ещё не скачан с Google Диска — он появится после синхронизации'); return; }
+    if (!buffer) { showToast('Файла этого звука нет на устройстве — загрузите его заново'); return; }
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const g = ctx.createGain();
@@ -284,7 +284,7 @@ function deleteLibrarySound(id) {
     if (!item) return;
     const used = soundUsage(id);
     if (!confirm(`Удалить «${item.name}» из «Моих звуков»?` + (used.length ? `\n\nОн выбран здесь: ${used.join('; ')}. Там снова зазвучит звук темы.` : '') +
-        '\n\nФайл удалится и с Google Диска.')) return;
+        '')) return;
     soundLibrary = soundLibrary.filter(s => s.id !== id);
     const drop = map => Object.keys(map).forEach(slot => { if (map[slot] && map[slot].soundId === id) delete map[slot]; });
     drop(customSoundMeta);
@@ -335,7 +335,7 @@ function soundSlotStatus(slot) {
     if (own.muted) return { text: 'Без звука', cls: 'is-muted' };
     const it = soundById(own.soundId);
     if (!it) return { text: 'Свой звук (ещё не скачан)', cls: 'is-custom' };
-    const cloud = it.driveId ? ' · на Google Диске' : (isCloudConnected() ? ' · загрузится на Диск' : ' · только на этом устройстве');
+    const cloud = '';
     return { text: 'Свой: ' + it.name + cloud, cls: 'is-custom' };
 }
 
@@ -351,7 +351,7 @@ function openSoundPicker() {
                 <h3>Выбрать звуки</h3>
                 <button type="button" class="export-sheet-close" data-act="close" aria-label="Закрыть"><span class="material-icons">close</span></button>
             </div>
-            <p class="hint">Форматы: MP3, WAV, OGG, M4A и другие, до 1 МБ. Длина: до 10 с для открытия и закрытия приложения, до 3 с для остальных. <span class="material-icons inline-icon">folder_open</span> — новый файл, <span class="material-icons inline-icon">library_music</span> — звук из «Моих звуков». Всё сохраняется на Google Диске.</p>
+            <p class="hint">Форматы: MP3, WAV, OGG, M4A и другие, до 1 МБ. Длина: до 10 с для открытия и закрытия приложения, до 3 с для остальных. <span class="material-icons inline-icon">folder_open</span> — новый файл, <span class="material-icons inline-icon">library_music</span> — звук из «Моих звуков». Звуки хранятся только на этом устройстве.</p>
             <div class="sound-scope" id="sound-scope"></div>
             <div class="sound-slots" id="sound-slots"></div>
             <div class="export-sheet-actions">
@@ -424,7 +424,7 @@ function openSoundLibrary(pickSlot = '') {
             </div>
             <p class="hint">${slotInfo
                 ? `Нажмите «Выбрать», чтобы поставить звук на «${escapeHtml(slotInfo.name)}» (${soundScopeId() === SOUND_ALL_THEMES ? 'для всех тем' : 'для темы «' + escapeHtml(soundThemeName(soundScopeId())) + '»'}).`
-                : 'Все звуки, которые вы добавили. Они хранятся на Google Диске и доступны на всех ваших устройствах.'}</p>
+                : 'Все звуки, которые вы добавили. Они хранятся только на этом устройстве.'}</p>
             <div class="sound-lib-list" id="sound-lib-list"></div>
             <div class="export-sheet-actions">
                 <label class="btn-secondary sound-file-btn"><span class="material-icons">add</span> Добавить звук
@@ -463,7 +463,7 @@ function renderSoundLibrary() {
         const used = soundUsage(s.id);
         const tooLong = pick && s.duration && s.duration > soundSlotMaxSec(pick) + 0.05;
         const info = [s.duration ? s.duration.toString().replace('.', ',') + ' с' : '', s.size ? Math.max(1, Math.round(s.size / 1024)) + ' КБ' : '',
-            s.driveId ? 'на Google Диске' : (isCloudConnected() ? 'загрузится на Диск' : 'на этом устройстве')].filter(Boolean).join(' · ');
+            'на этом устройстве'].filter(Boolean).join(' · ');
         return `<div class="sound-lib-item">
             <span class="material-icons sound-lib-icon">audiotrack</span>
             <div class="sound-lib-info">
@@ -479,78 +479,4 @@ function renderSoundLibrary() {
             </div>
         </div>`;
     }).join('');
-}
-
-// ---------- Синхронизация файлов с Google Диском (вызывается из runCloudSync) ----------
-async function uploadSoundFile(item, rec) {
-    const folderId = await ensureDriveFolder();
-    const boundary = 'mymoney' + Date.now();
-    const meta = {
-        name: `sound_${item.name}`.slice(0, 120),
-        mimeType: rec.mime || item.mime || 'audio/mpeg',
-        parents: [folderId],
-        description: 'Свой звук приложения My Money'
-    };
-    const body = new Blob([
-        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
-        `--${boundary}\r\nContent-Type: ${meta.mimeType}\r\n\r\n`,
-        rec.blob,
-        `\r\n--${boundary}--`
-    ]);
-    const r = await driveFetch(`${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=id`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
-        body
-    });
-    return r.json();
-}
-
-async function syncCustomSoundFiles() {
-    let changed = false;
-    for (const item of soundLibrary) {
-        const rec = await soundFileGet(item.id);
-        if (!item.driveId) {
-            // добавлен на этом устройстве — загрузить на Диск
-            if (rec && rec.blob) {
-                const f = await uploadSoundFile(item, rec);
-                item.driveId = f.id;
-                changed = true;
-            }
-        } else if (!rec || !rec.blob) {
-            // добавлен на другом устройстве — скачать
-            try {
-                const r = await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(item.driveId)}?alt=media`);
-                const blob = await r.blob();
-                await soundFilePut(item.id, { blob, name: item.name, mime: item.mime });
-                delete customSoundBuffers[item.id];
-                allPrepared = false;
-            } catch (e) {
-                if (e.code === 'auth') throw e;
-                console.warn('Свой звук не скачан с Диска:', item.name, e);
-            }
-        }
-    }
-    // Файлы на устройстве, которых больше нет в библиотеке (удалены на другом устройстве)
-    const ids = new Set(soundLibrary.map(s => s.id));
-    const slotKeys = new Set(SOUND_SLOTS.map(s => s.id));
-    (await soundFileKeys()).forEach(k => { if (!ids.has(k) && !slotKeys.has(k)) soundFileDelete(k); });
-    // Файлы на Диске, которые удалили
-    let trash = [];
-    try { trash = JSON.parse(localStorage.getItem(SOUND_TRASH_KEY) || '[]'); } catch (e) {}
-    const left = [];
-    for (const id of trash) {
-        try {
-            await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        } catch (e) {
-            if (e.code === 'auth') { left.push(id); continue; }
-            // 404 и т. п. — файла уже нет, забываем
-        }
-    }
-    localStorage.setItem(SOUND_TRASH_KEY, JSON.stringify(left));
-    if (changed) {
-        persistSoundState();
-        updateUI(true); // отправить новые id файлов на Диск следующей синхронизацией
-        renderSoundPicker();
-        renderSoundLibrary();
-    }
 }

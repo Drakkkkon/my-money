@@ -248,8 +248,8 @@
         menu.innerHTML =
             '<div class="sm-banner" aria-hidden="true"><span><b>Money</b> Pro 95</span></div>' +
             '<div class="sm-list">' + menuItems().map(it =>
-                `<button type="button" class="sm-item" role="menuitem" aria-haspopup="dialog" data-id="${esc(it.id)}">` +
-                `<span class="sm-ico">${iconSvg(it.id)}</span><span class="sm-label">${esc(it.label)}</span><span class="sm-arrow" aria-hidden="true"></span></button>`).join('') +
+                `<button type="button" class="sm-item" role="menuitem" data-id="${esc(it.id)}">` +
+                `<span class="sm-ico">${iconSvg(it.id)}</span><span class="sm-label">${esc(it.label)}</span></button>`).join('') +
             '</div>';
     }
 
@@ -337,103 +337,11 @@
         return out;
     }
 
-    // ---------- «папка» страницы: диалог-табличка с блоками ----------
-    const SIZE_NAMES = { s: 'Маленький', m: 'Средний', l: 'Большой' };
-    const sizeNameOf = (cardId) => {
-        try { const k = typeof cardSizeOf === 'function' ? cardSizeOf(cardId) : ''; return SIZE_NAMES[k] || 'Авто'; } catch (e) { return 'Авто'; }
-    };
-
-    function flyRow(b, i) {
-        const onDesk = !!(D.desktop && b.id && D.desktop.hasBlock(b.id));
-        const pin = b.id
-            ? `<button type="button" class="fl-pin${onDesk ? ' is-on' : ''}" data-i="${i}" title="${onDesk ? 'Значок уже на рабочем столе — нажмите, чтобы убрать' : 'Добавить значок блока на рабочий стол'}" aria-pressed="${onDesk}">${onDesk ? '✓ На столе' : '+ На стол'}</button>`
-            : '<span class="fl-pin-none" aria-hidden="true">—</span>';
-        return `<div class="fl-row" role="row">` +
-            `<button type="button" class="fl-main" role="cell" data-i="${i}" aria-label="${esc(b.title)}">` +
-            `<span class="fl-namecell"><span class="fl-bico">${glyphHtml(b.icon)}</span><span class="fl-bname">${esc(b.title)}</span></span>` +
-            `<span class="fl-size">${b.id ? esc(sizeNameOf(b.id)) : '—'}</span></button>` +
-            `<span class="fl-deskcell" role="cell">${pin}</span></div>`;
+    // 4.23.0: пункт «Пуска» сразу открывает страницу
+    function openFlyout(id) {
+        closeMenus(true);
+        open(id, startBtn);
     }
-
-    function openFlyout(id, itemBtn) {
-        closeFlyout();
-        const it = itemOf(id);
-        if (!it || !menu) return;
-        const blocks = blocksOf(id);
-        flyout = document.createElement('section');
-        flyout.className = 'desk-flyout';
-        flyout.dataset.id = id;
-        flyout.setAttribute('role', 'dialog');
-        flyout.setAttribute('aria-label', it.label);
-        flyout.innerHTML =
-            '<div class="desk-titlebar">' +
-            `<span class="dt-icon">${iconSvg(id)}</span><span class="dt-title">${esc(it.label)} — блоки</span>` +
-            '<span class="dt-btns"><button type="button" class="dt-btn dt-close fl-close" title="Закрыть" aria-label="Закрыть"></button></span></div>' +
-            '<div class="fl-table" role="table" aria-label="Блоки страницы">' +
-            '<div class="fl-head" role="row"><span class="fl-h-name" role="columnheader">Блок</span><span class="fl-h-size" role="columnheader">Размер</span><span class="fl-h-desk" role="columnheader">Рабочий стол</span></div>' +
-            '<div class="fl-rows" role="rowgroup">' + (blocks.length ? blocks.map(flyRow).join('') : '<p class="fl-empty">На этой странице пока нет блоков.</p>') + '</div></div>' +
-            `<div class="fl-status">Блоков: ${blocks.length} · нажмите на блок, чтобы открыть его в окне</div>` +
-            '<div class="fl-btns"><button type="button" class="dlg-btn fl-open">Вся страница</button><button type="button" class="dlg-btn fl-close2">Закрыть</button></div>';
-        root95.appendChild(flyout);
-        flyout._blocks = blocks;
-        menu.querySelectorAll('.sm-item.is-open').forEach(x => x.classList.remove('is-open'));
-        if (itemBtn) itemBtn.classList.add('is-open');
-        placeFlyout(itemBtn);
-        sound('open');
-
-        flyout.querySelector('.fl-close').addEventListener('click', () => { closeFlyout(); sound('close'); });
-        flyout.querySelector('.fl-close2').addEventListener('click', () => { closeFlyout(); sound('close'); });
-        flyout.querySelector('.fl-open').addEventListener('click', () => { closeMenus(true); open(id, startBtn); });
-        flyout.querySelector('.fl-table').addEventListener('click', (e) => {
-            const pin = e.target.closest('.fl-pin');
-            if (pin) { toggleDeskBlock(blocks[Number(pin.dataset.i)]); return; }
-            const b = e.target.closest('.fl-main');
-            if (!b) return;
-            const m = blocks[Number(b.dataset.i)];
-            closeMenus(true);
-            if (m.id) openBlock(m.id, startBtn);
-            else open(id, startBtn, false, () => setTimeout(() => goToBlock(id, m.title, 0), 40)); // блок без id: страница целиком, прокрутка к блоку
-        });
-        // правый щелчок / долгое нажатие по строке — меню блока
-        flyout.querySelector('.fl-table').addEventListener('contextmenu', (e) => {
-            const r = e.target.closest('.fl-row');
-            if (!r) return;
-            e.preventDefault();
-            const m = blocks[Number(r.querySelector('.fl-main').dataset.i)];
-            if (D.menu && m && m.id) D.menu.popup(blockContextItems(m, id), { x: e.clientX, y: e.clientY });
-        });
-        flyout.addEventListener('keydown', onFlyoutKey);
-    }
-
-    function blockContextItems(m, pageId) {
-        const onDesk = !!(D.desktop && D.desktop.hasBlock(m.id));
-        return [
-            { label: 'Открыть в окне', action: () => { closeMenus(true); openBlock(m.id, startBtn); } },
-            { label: 'Открыть всю страницу', action: () => { closeMenus(true); open(pageId, startBtn); } },
-            { sep: true },
-            { label: onDesk ? 'Убрать значок с рабочего стола' : 'Добавить на рабочий стол', action: () => toggleDeskBlock(m) }
-        ];
-    }
-
-    function toggleDeskBlock(m) {
-        if (!m || !m.id || !D.desktop) return;
-        if (D.desktop.hasBlock(m.id)) D.desktop.removeBlock(m.id);
-        else D.desktop.addBlock({ id: m.id, page: m.page, title: m.title, icon: m.icon });
-        refreshFlyoutPins();
-    }
-
-    function refreshFlyoutPins() {
-        if (!flyout || !flyout._blocks) return;
-        flyout.querySelectorAll('.fl-pin').forEach(p => {
-            const m = flyout._blocks[Number(p.dataset.i)];
-            const on = !!(m && D.desktop && D.desktop.hasBlock(m.id));
-            p.classList.toggle('is-on', on);
-            p.setAttribute('aria-pressed', String(on));
-            p.textContent = on ? '✓ На столе' : '+ На стол';
-            p.title = on ? 'Значок уже на рабочем столе — нажмите, чтобы убрать' : 'Добавить значок блока на рабочий стол';
-        });
-    }
-    D.on('desk-blocks', refreshFlyoutPins);
 
     function placeFlyout(itemBtn) {
         if (!flyout) return;
@@ -630,7 +538,7 @@
         const ph = document.createElement('div');
         ph.className = 'desk-ph';
         ph.dataset.for = m.id;
-        ph.innerHTML = `<span class="material-icons">open_in_new</span><span class="ph-text">Блок «<b data-i18n-skip>${esc(m.title)}</b>» открыт в отдельном окне</span>` +
+        ph.innerHTML = `<span class="material-icons">open_in_new</span><span class="ph-text">Раздел «<b data-i18n-skip>${esc(m.title)}</b>» открыт в отдельном окне</span>` +
             '<button type="button" class="btn-secondary ph-back"><span class="material-icons">undo</span> Вернуть сюда</button>';
         ph.querySelector('.ph-back').addEventListener('click', () => closeWin(w.key));
         card.replaceWith(ph);
@@ -787,7 +695,7 @@
         if (!w) {
             const card = document.getElementById(cardId);
             const m = card && metaOf(card);
-            if (!m || !m.page || !itemOf(m.page)) { toast('Этот блок сейчас недоступен'); return null; }
+            if (!m || !m.page || !itemOf(m.page)) { toast('Этот раздел сейчас недоступен'); return null; }
             m.id = cardId;
             if (card.classList.contains('on-wall') || card.hasAttribute('data-wall-fixed')) {
                 // блок на «Стене» остаётся на ней: открываем «Стену» целиком и показываем блок
@@ -1055,30 +963,6 @@
         };
     }
 
-    // «Котировки» перерисовывают свои карточки заново при каждом обновлении цен. Карточки, открытые в окнах блоков, при этом остались бы
-    // старыми (а в странице появились бы копии): после перерисовки новая карточка занимает место старой в окне, заглушка встаёт на её место.
-    if (typeof window.renderQuotesTab === 'function') {
-        const origQuotes = window.renderQuotesTab;
-        window.renderQuotesTab = function () {
-            const r = origQuotes.apply(this, arguments);
-            if (!started) return r;
-            wins.forEach(w => {
-                if (w.kind !== 'block' || !w.card || !w.card.id || w.page !== 'quotes') return;
-                const tab = document.getElementById('quotes');
-                const fresh = tab && [...tab.children].find(c => c.id === w.card.id && c !== w.card);
-                if (!fresh) return; // группу больше не показывают: окно остаётся с прежним содержимым
-                const old = w.card, host = old.parentElement;
-                if (w.ph && w.ph.isConnected) fresh.replaceWith(w.ph); // заглушка занимает место новой карточки
-                else fresh.remove();
-                if (host) host.replaceChild(fresh, old); else w.main.appendChild(fresh);
-                w.card = fresh;
-                fresh.dataset.deskPage = w.page;
-                D.emit('states');
-            });
-            return r;
-        };
-    }
-
     // «w95-theme» приходит при каждой смене темы (и при просмотре цветов в редакторе): внутри папки «Экстра» рабочий стол не пересоздаётся
     window.addEventListener('w95-theme', (e) => {
         const id = e && e.detail && e.detail.id;
@@ -1120,7 +1004,7 @@
         wins, order: () => order, frontWin, focusWin, minimize, toggleMax, minimizeAll,
         menuItems, itemOf, blockKey, metaOf, blocksOf, flashBlock, goToBlock,
         open, openBlock, closeWin, present, rectIn, closeMenus, closeFlyout, toggleStart, openWallDialog,
-        syncIconStates, hideTip, taskBtns: () => taskBtns, isStartOpen: menuOpen, blockContextItems, toggleDeskBlock,
+        syncIconStates, hideTip, taskBtns: () => taskBtns, isStartOpen: menuOpen,
         pageOf: (card) => { const m = metaOf(card); return m ? m.page : ''; }
     });
 })();

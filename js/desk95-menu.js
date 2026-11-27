@@ -5,7 +5,7 @@
 //      Файл   — добавить новое значение, синхронизация, значок блока на рабочий стол, закрыть окно;
 //      Правка — изменить размер блока (маленький / средний / большой / как было) — у каждого блока или у всех сразу;
 //      Вид    — масштаб (в том числе «Под экран»), развернуть / свернуть окно;
-//      Блоки  — список блоков страницы: открыть в отдельном окне, перейти, размер, свернуть, на стену, на рабочий стол.
+//      (4.23.0: меню «Блоки» и «Правка» убраны): открыть в отдельном окне, перейти, размер, свернуть, на стену, на рабочий стол.
 //    Alt + первая буква (Alt+Ф, Alt+П, Alt+В, Alt+Б) открывает меню окна, которое сейчас сверху.
 // Оформление — css/desk95.css (раздел «Меню 4.7.0»). Файл подключается после js/desk95.js.
 
@@ -229,32 +229,10 @@
     }, true);
 
     // ---------- что делают пункты ----------
-    const SIZE_LIST = [['s', 'Маленький'], ['m', 'Средний'], ['l', 'Большой'], ['', 'Как было']];
-    const dimOf = (k) => { try { return k ? CARD_SIZES[k].dim.replace(/ /g, '') : 'авто'; } catch (e) { return ''; } };
-    const curSize = (id) => { try { return typeof cardSizeOf === 'function' ? cardSizeOf(id) : ''; } catch (e) { return ''; } };
-    const hasSizes = () => typeof setCardSize === 'function' && typeof CARD_SIZES !== 'undefined';
-
-    function sizeItems(cardId) {
-        const cur = curSize(cardId);
-        return SIZE_LIST.map(([k, name]) => ({ label: name, hint: dimOf(k), radio: true, check: cur === k, action: () => setCardSize(cardId, k) }));
-    }
-
-    function allSizeItems(blocks) {
-        const ids = blocks.filter(b => b.id).map(b => b.id);
-        const kinds = new Set(ids.map(curSize));
-        const same = kinds.size === 1 ? [...kinds][0] : null;
-        return SIZE_LIST.map(([k, name]) => ({
-            label: name, hint: dimOf(k), radio: true, check: same === k,
-            action: () => ids.forEach(id => setCardSize(id, k))
-        }));
-    }
-
     // «Добавить новое значение»: для каждой страницы — свой блок с полем ввода
     const ADD = {
         transactions: { label: 'Новая запись', focus: '#amount' },
         subscriptions: { label: 'Новая подписка', focus: '#sub-name' },
-        wishlist: { label: 'Новая покупка', focus: '#shop-input' },
-        quotes: { label: 'Добавить компанию', call: 'openQuoteSearch' },
         settings: { label: 'Новая категория', focus: '#new-category' }
     };
 
@@ -298,96 +276,23 @@
         const cfg = ADD[w.page];
         const items = [];
         if (cfg) items.push({ label: 'Добавить новое значение…', hint: cfg.label, action: () => addNew(w) });
-        if (typeof syncNowButton === 'function') items.push({ label: 'Синхронизировать с Google Диском', action: () => syncNowButton() });
+        if (typeof syncNowButton === 'function') items.push({ label: 'Синхронизировать', action: () => syncNowButton() });
         if (items.length) items.push({ sep: true });
-        if (w.kind === 'block') {
-            const m = D.metaOf(w.card);
-            if (m) { m.id = w.card.id; items.push({ label: 'Значок блока на рабочем столе', check: onDesk(m.id), action: () => toggleDesk(m) }); }
-        } else {
-            const blocks = D.blocksOf(w.page).filter(b => b.id);
-            items.push({
-                label: 'Добавить блок на рабочий стол', disabled: !blocks.length,
-                submenu: () => blocks.map(b => ({ label: b.title, check: onDesk(b.id), action: () => toggleDesk(b) }))
-            });
-        }
-        items.push({ sep: true });
         items.push({ label: 'Закрыть окно', hint: 'Alt+F4', action: () => D.closeWin(w.key) });
         return items;
     }
 
-    function editMenu(w) {
-        if (!hasSizes()) return [{ label: 'Нет действий', disabled: true }];
-        if (w.kind === 'block') {
-            return [{ label: 'Изменить размер блока', submenu: () => sizeItems(w.card.id) }];
-        }
-        const blocks = D.blocksOf(w.page).filter(b => b.id);
-        const items = [{
-            label: 'Изменить размер', disabled: !blocks.length,
-            submenu: () => [{ label: 'Все блоки страницы', submenu: () => allSizeItems(blocks) }, { sep: true }]
-                .concat(blocks.map(b => ({ label: b.title, submenu: () => sizeItems(b.id) })))
-        }];
-        const collapsed = D.blocksOf(w.page).filter(b => b.el.classList.contains('is-collapsed'));
-        if (collapsed.length) { items.push({ sep: true }); items.push({ label: 'Развернуть свёрнутые блоки', hint: String(collapsed.length), action: () => collapsed.forEach(b => toggleCollapse(b.el)) }); }
-        return items;
-    }
-
-    const ZOOMS = [50, 75, 90, 100, 125, 150, 200];
     function viewMenu(w) {
-        const z = D.zoom ? D.zoom.get(w) : { mode: 'm', v: 1 };
-        const cur = Math.round(z.v * 100);
         const items = [];
-        if (D.zoom) {
-            items.push({
-                label: 'Масштаб', hint: z.mode === 'f' ? 'авто' : cur + '%',
-                submenu: () => ZOOMS.map(p => ({ label: p + '%', radio: true, check: z.mode !== 'f' && cur === p, action: () => D.zoom.set(w, { mode: 'm', v: p / 100 }) }))
-                    .concat([{ sep: true }, { label: 'Под экран', radio: true, check: z.mode === 'f', action: () => D.zoom.set(w, { mode: 'f' }) },
-                        { label: 'Точнее…', action: () => D.zoom.pop(w) }])
-            });
-            items.push({ sep: true });
-        }
         if (D.isWide()) items.push({ label: w.max ? 'Восстановить окно' : 'Развернуть окно', action: () => D.toggleMax(w) });
         items.push({ label: 'Свернуть окно', action: () => { D.minimize(w); const f = D.frontWin(); if (f) D.focusWin(f); else D.syncIconStates(); } });
-        if (w.kind === 'block') {
-            items.push({ sep: true });
-            items.push({ label: `Вся страница «${pageLabel(w)}»`, action: () => D.open(w.page) });
-        }
         return items;
-    }
-
-    function blocksMenu(w) {
-        const blocks = D.blocksOf(w.page);
-        if (!blocks.length) return [{ label: 'На странице нет блоков', disabled: true }];
-        if (w.kind === 'block') {
-            const items = blocks.map(b => ({ label: b.title, check: b.id === w.card.id, disabled: !b.id, action: () => { if (b.id !== w.card.id) D.openBlock(b.id); } }));
-            items.push({ sep: true });
-            items.push({ label: `Вся страница «${pageLabel(w)}»`, action: () => D.open(w.page) });
-            return items;
-        }
-        return blocks.map(b => ({
-            label: b.title,
-            submenu: () => {
-                const sub = [];
-                const own = b.id && D.wins.get(D.blockKey(b.id));
-                if (b.id) sub.push({ label: own ? 'Показать окно блока' : 'Открыть в отдельном окне', action: () => D.openBlock(b.id) });
-                sub.push({ label: 'Перейти к блоку', disabled: !!own, action: () => D.flashBlock(w, b.el) });
-                if (b.id && hasSizes()) {
-                    sub.push({ sep: true });
-                    sizeItems(b.id).forEach(x => sub.push(x));
-                    sub.push({ sep: true });
-                    if (!own) sub.push({ label: b.el.classList.contains('is-collapsed') ? 'Развернуть блок' : 'Свернуть блок', action: () => toggleCollapse(b.el) });
-                    sub.push({ label: 'Значок на рабочем столе', check: onDesk(b.id), action: () => toggleDesk(b) });
-                }
-                return sub;
-            }
-        }));
     }
 
     function menusFor(w) {
         return [
             { id: 'file', label: 'Файл', items: () => fileMenu(w) },
-            { id: 'edit', label: 'Правка', items: () => editMenu(w) },
-            { id: 'view', label: 'Вид', items: () => viewMenu(w) },
-            { id: 'blocks', label: 'Блоки', items: () => blocksMenu(w) }
+            { id: 'view', label: 'Вид', items: () => viewMenu(w) }
         ];
     }
 

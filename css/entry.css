@@ -102,3 +102,13 @@ html[data-w95="android"] body #entry .entry-amount select { flex-basis: 112px; w
 html[data-w95="android"] body .mm-glance { border-radius: 28px !important; }
 html[data-w95="android"] body #shop-list { border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
 html body #entry #amount::placeholder { font-size: 20px; font-weight: 500; }
+
+/* ---------- 4.23.0: «Скрыть» ---------- */
+main .card > .card-foot { display: flex !important; flex-direction: column; align-items: center; gap: 8px; }
+main .card > .card-foot .card-veil { display: none; flex-direction: column; align-items: center; gap: 6px; padding: 26px 0 10px; opacity: .6; }
+main .card > .card-foot .card-veil .material-icons { font-size: 72px; }
+main .card.is-private > :not(h3):not(.card-foot) { display: none !important; }
+main .card.is-private > .card-foot .card-veil { display: flex; }
+#transactions.is-private .mm-glance { display: none !important; }
+.acct-check.is-ok { color: #2e7d32; font-weight: 600; }
+.acct-check.is-bad { color: #c62828; font-weight: 600; }

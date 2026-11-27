@@ -1,7 +1,7 @@
 {
   "name": "My Money",
   "short_name": "My Money",
-  "description": "Учёт доходов и расходов с хранением данных на Google Диске",
+  "description": "Учёт доходов и расходов с хранением данных на устройстве и в аккаунте My Money",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",

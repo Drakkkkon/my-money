@@ -59,7 +59,7 @@
         b.dataset.block = m.id;
         b.dataset.k = 'b:' + m.id;
         b.title = m.title;
-        b.setAttribute('aria-label', 'Блок «' + m.title + '» — ярлык');
+        b.setAttribute('aria-label', 'Раздел «' + m.title + '» — ярлык');
         b.innerHTML = `<span class="di-img">${D.glyphHtml(m.icon)}<i class="di-arrow" aria-hidden="true"></i></span><span class="di-label">${esc(m.title)}</span>`;
         return b;
     }
@@ -69,7 +69,6 @@
         box.innerHTML = '';
         selected = null;
         D.menuItems().forEach(it => box.appendChild(pageIcon(it)));
-        blocks.forEach(m => box.appendChild(blockIcon(m)));
         layout();
         states();
     }
@@ -194,7 +193,7 @@
                 setTimeout(() => el.classList.remove('is-new'), 2400);
             }
             D.sound('success');
-            D.toast('Блок «' + m.title + '» добавлен на рабочий стол');
+            D.toast('Раздел «' + m.title + '» добавлен на рабочий стол');
             D.emit('desk-blocks');
         },
         removeBlock(id) {
@@ -209,7 +208,7 @@
                 if (el) { if (selected === el) selected = null; el.remove(); }
             }
             D.sound('close');
-            D.toast('Значок блока «' + m.title + '» убран с рабочего стола');
+            D.toast('Значок раздела «' + m.title + '» убран с рабочего стола');
             D.emit('desk-blocks');
         }
     };

@@ -55,7 +55,7 @@
         FEATURES.forEach(f => { on[f.id] = !(s && s.on && s.on[f.id] === false); });
         const src = s || old;
         let slots = Array.isArray(src && src.slots) ? src.slots.slice(0, 3) : [];
-        slots = slots.map((id, i) => ['wall', 'salary', 'prices'].includes(id) ? DEFAULT_SLOTS[i] : id);
+        slots = slots.map((id, i) => ['wall', 'salary', 'prices', 'wishlist', 'quotes'].includes(id) ? DEFAULT_SLOTS[i] : id);
         while (slots.length < 3) slots.push(DEFAULT_SLOTS[slots.length]);
         return { on, slots };
     }
