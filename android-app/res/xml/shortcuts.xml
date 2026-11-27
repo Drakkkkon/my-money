@@ -6,7 +6,4 @@
     <shortcut android:shortcutId="income" android:enabled="true" android:icon="@drawable/ic_income" android:shortcutShortLabel="@string/s_income">
         <intent android:action="kz.drakkkkon.mymoney.INCOME" android:targetPackage="kz.drakkkkon.mymoney" android:targetClass="kz.drakkkkon.mymoney.MainActivity" />
     </shortcut>
-    <shortcut android:shortcutId="receipt" android:enabled="true" android:icon="@drawable/ic_receipt" android:shortcutShortLabel="@string/s_receipt">
-        <intent android:action="kz.drakkkkon.mymoney.RECEIPT" android:targetPackage="kz.drakkkkon.mymoney" android:targetClass="kz.drakkkkon.mymoney.MainActivity" />
-    </shortcut>
 </shortcuts>

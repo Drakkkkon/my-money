@@ -502,7 +502,6 @@ async function runCloudSync({ manual = false } = {}) {
         }
         // Фото чеков: «My Money/Чеки/год/месяц/день» (js/receipt.js)
         try {
-            if (typeof syncReceiptPhotos === 'function') await syncReceiptPhotos();
         } catch (e) {
             if (e.code === 'auth') throw e;
             console.warn('Фото чеков: загрузка на Диск не удалась', e);

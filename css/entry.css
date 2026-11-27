@@ -1,0 +1,104 @@
+/* 4.22.0: кнопки новой записи и окно записи (js/entry.js). Общий вид — Windows 95 и «Экстра», Android — в конце файла */
+.entry-launch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; grid-column: 1 / -1; width: 100%; }
+html body .entry-new { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-height: 64px; font-size: 18px; font-weight: 700; cursor: pointer;
+    background: var(--w95-face); color: var(--w95-text); border: 2px solid; border-color: var(--w95-light) var(--w95-dark) var(--w95-dark) var(--w95-light); box-shadow: inset -1px -1px var(--w95-shadow); }
+html body .entry-new:active { border-color: var(--w95-dark) var(--w95-light) var(--w95-light) var(--w95-dark); }
+html body .entry-new.is-expense, html body .entry-new.is-expense .material-icons { color: var(--w95-expense); }
+html body .entry-new.is-income, html body .entry-new.is-income .material-icons { color: var(--w95-income); }
+
+.entry[hidden] { display: none !important; }
+.entry { position: fixed; inset: 0; z-index: 100500; display: flex; align-items: center; justify-content: center; font-family: var(--w95-font-ui); }
+.entry-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); }
+.entry-win { position: relative; display: flex; flex-direction: column; width: min(460px, 100%); max-height: min(760px, 100%); box-sizing: border-box; padding: 3px;
+    background: var(--w95-face); color: var(--w95-text); border: 2px solid; border-color: var(--w95-light) var(--w95-dark) var(--w95-dark) var(--w95-light); box-shadow: 4px 4px 0 rgba(0, 0, 0, .3); }
+.entry-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; background: linear-gradient(90deg, var(--w95-title), var(--w95-title-2)); color: var(--w95-title-text, #fff); }
+.entry-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.entry-body > * { flex: 0 0 auto; margin: 0; }
+.entry-foot { flex: 0 0 auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+html body #entry button { margin: 0; width: auto; min-width: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--w95-face); color: var(--w95-text); border: 2px solid; border-color: var(--w95-light) var(--w95-dark) var(--w95-dark) var(--w95-light); border-radius: 0; box-shadow: inset -1px -1px var(--w95-shadow); min-height: 40px; }
+html body #entry button:active, html body #entry button.is-on { border-color: var(--w95-dark) var(--w95-light) var(--w95-light) var(--w95-dark); box-shadow: inset 1px 1px var(--w95-shadow); }
+html body #entry button.is-on { background: var(--w95-light); font-weight: 700; }
+html body #entry input, html body #entry select { margin: 0; box-sizing: border-box; min-width: 0; min-height: 40px; font-family: inherit; font-size: 16px; background: var(--w95-field); color: var(--w95-text);
+    border: 2px solid; border-color: var(--w95-shadow) var(--w95-light) var(--w95-light) var(--w95-shadow); border-radius: 0; padding: 6px 8px; }
+html body #entry .entry-x { width: 32px; min-height: 28px; height: 28px; padding: 0; }
+.entry-type { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+html body #entry[data-type="expense"] .entry-type .is-on { color: var(--w95-expense); }
+html body #entry[data-type="income"] .entry-type .is-on { color: var(--w95-income); }
+.entry-amount { display: flex; gap: 6px; }
+html body #entry .entry-amount input { flex: 1 1 auto; width: 100%; font-size: 34px; font-weight: 700; text-align: right; height: 60px; font-variant-numeric: tabular-nums; }
+html body #entry .entry-amount select { flex: 0 0 92px; width: 92px; height: 60px; }
+html body #entry[data-type="expense"] #amount:not(:placeholder-shown) { color: var(--w95-expense); }
+html body #entry[data-type="income"] #amount:not(:placeholder-shown) { color: var(--w95-income); }
+html body #entry #cat-tiles:not([style*="none"]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; max-height: none; width: 100%; }
+html body #entry #cat-tiles .cat-tile { width: 100%; min-width: 0; min-height: 58px; flex-direction: column; }
+html body #entry #cat-tiles .cat-subtiles, html body #entry #cat-tiles .cat-tiles-empty { grid-column: 1 / -1; }
+html body #entry .cat-subtiles { display: flex; flex-wrap: wrap; gap: 6px; }
+html body #entry .cat-subtiles .cat-tile { width: auto; }
+html body #entry #cat-tiles .cat-tile.is-selected, html body #entry #cat-tiles .cat-tile.selected, html body #entry #cat-tiles .cat-tile[aria-pressed="true"] { background: var(--w95-select); color: var(--w95-title-text, #fff); }
+html body #entry .autocomplete-wrapper { position: relative; }
+html body #entry .autocomplete-wrapper input { width: 100%; }
+.entry-when { display: flex; gap: 6px; flex-wrap: wrap; }
+html body #entry .entry-when button { flex: 0 0 auto; padding: 0 12px; }
+html body #entry .entry-when input { flex: 1 1 170px; width: auto; }
+.entry-note { display: flex; gap: 6px; }
+html body #entry .entry-note input { flex: 1 1 auto; width: 100%; }
+html body #entry .entry-note button { flex: 0 0 48px; width: 48px; padding: 0; }
+html body #entry .voice-btn.is-listening, html body #entry .voice-btn[aria-pressed="true"] { background: var(--w95-select); color: var(--w95-title-text, #fff); }
+.entry-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+html body #entry .entry-keys button { width: 100%; min-height: 46px; font-size: 22px; }
+html body #entry .entry-save { width: 100%; min-height: 54px; font-size: 18px; font-weight: 700; }
+html body #entry[data-type="expense"] .entry-save { color: var(--w95-expense); }
+html body #entry[data-type="income"] .entry-save { color: var(--w95-income); }
+html.entry-open #exp-nav, html.entry-open .fab-sync { visibility: hidden; }
+
+@media (min-width: 769px) { .entry-keys { display: none; } .entry-foot { padding-top: 4px; } }
+@media (max-width: 768px) {
+    .entry-win { width: 100%; height: 100%; max-height: 100%; }
+    html body #entry .entry-x { width: 44px; height: 40px; min-height: 40px; }
+}
+@media (max-height: 700px) and (max-width: 768px) {
+    html body #entry .entry-keys button { min-height: 38px; font-size: 19px; }
+    html body #entry .entry-save { min-height: 44px; }
+    html body #entry .entry-amount input, html body #entry .entry-amount select { height: 48px; font-size: 26px; }
+    html body #entry .entry-amount select { font-size: 15px; }
+}
+
+/* ---------- Android (Material 3) ---------- */
+html[data-w95="android"] body .entry-new { border: 0; border-radius: 22px; box-shadow: none; }
+html[data-w95="android"] body .entry-new.is-expense { background: color-mix(in srgb, var(--w95-expense) 16%, var(--w95-face)); }
+html[data-w95="android"] body .entry-new.is-income { background: color-mix(in srgb, var(--w95-income) 16%, var(--w95-face)); }
+html[data-w95="android"] .entry-win { background: var(--w95-desktop); border: 0; padding: 0; border-radius: 28px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); overflow: hidden; }
+html[data-w95="android"] .entry-bar { background: transparent; color: var(--w95-text); padding: 10px 8px 2px 18px; font-size: 20px; }
+html[data-w95="android"] body #entry button { border: 0; border-radius: 999px; box-shadow: none; background: var(--w95-face); }
+html[data-w95="android"] body #entry button.is-on { background: var(--w95-select); }
+html[data-w95="android"] body #entry input, html[data-w95="android"] body #entry select { border: 0; border-radius: 16px; background: var(--w95-face); padding: 8px 14px; }
+html[data-w95="android"] body #entry .entry-amount input { background: transparent; font-size: 44px; }
+html[data-w95="android"] body #entry #cat-tiles .cat-tile { border-radius: 18px; background: var(--w95-face); }
+html[data-w95="android"] body #entry #cat-tiles .cat-tile.is-selected, html[data-w95="android"] body #entry #cat-tiles .cat-tile.selected, html[data-w95="android"] body #entry #cat-tiles .cat-tile[aria-pressed="true"] { background: var(--w95-select); color: var(--w95-text); }
+html[data-w95="android"] body #entry .entry-keys button { border-radius: 18px; }
+html[data-w95="android"] body #entry[data-type="expense"] .entry-save { background: var(--w95-expense); color: var(--w95-desktop); }
+html[data-w95="android"] body #entry[data-type="income"] .entry-save { background: var(--w95-income); color: var(--w95-desktop); }
+@media (max-width: 768px) { html[data-w95="android"] .entry-win { border-radius: 0; } }
+
+/* ---------- Общая перерисовка экранов под три темы: кнопки фильтров и периода ---------- */
+.exp-period .exp-chips { display: flex !important; flex-wrap: nowrap !important; gap: 4px; width: 100%; }
+html body .exp-period .exp-chips button { flex: 1 1 0; min-width: 0; padding: 6px 2px !important; white-space: nowrap; font-size: 13px; }
+html:not([data-w95="android"]) body .exp-chips button { border: 2px solid !important; border-color: var(--w95-light) var(--w95-dark) var(--w95-dark) var(--w95-light) !important; border-radius: 0 !important; background: var(--w95-face); color: var(--w95-text); }
+html:not([data-w95="android"]) body .exp-chips button.on { border-color: var(--w95-dark) var(--w95-light) var(--w95-light) var(--w95-dark) !important; background: var(--w95-light); color: var(--w95-text); font-weight: 700; }
+html:not([data-w95="android"]) .mm-glance { border: 2px solid; border-color: var(--w95-light) var(--w95-dark) var(--w95-dark) var(--w95-light); border-radius: 0; background: var(--w95-face); color: var(--w95-text); }
+html[data-w95="android"] body .exp-chips button { border: 0 !important; border-radius: 999px !important; background: var(--w95-face); color: var(--w95-text); }
+html[data-w95="android"] body .exp-chips button.on { background: var(--w95-title) !important; color: var(--w95-title-text) !important; }
+html[data-w95="android"] .mm-glance { border-radius: 28px; background: var(--w95-face); }
+html[data-w95="android"] body .exp-search { border: 0 !important; border-radius: 999px !important; background: var(--w95-field) !important; overflow: hidden; }
+html[data-w95="android"] body .exp-search input { border: 0 !important; background: transparent !important; }
+html[data-w95="android"] body .shop-list { border: 0 !important; border-radius: 16px; background: var(--w95-field); }
+html[data-w95="android"] body .entry-new { border-radius: 22px !important; }
+html[data-w95="android"] body #entry button { border-radius: 999px !important; }
+html[data-w95="android"] body #entry .entry-keys button, html[data-w95="android"] body #entry #cat-tiles .cat-tile { border-radius: 18px !important; }
+html[data-w95="android"] body #entry .entry-amount select { flex-basis: 112px; width: 112px; padding: 4px 6px; }
+#statistics .exp-period { width: 100% !important; max-width: 640px; box-sizing: border-box; grid-column: 1 / -1; align-self: stretch; }
+#statistics .exp-period .exp-chips button { flex: 1 1 auto; }
+html[data-w95="android"] body .mm-glance { border-radius: 28px !important; }
+html[data-w95="android"] body #shop-list { border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+html body #entry #amount::placeholder { font-size: 20px; font-weight: 500; }

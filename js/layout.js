@@ -34,9 +34,6 @@ function normalizeUiPrefs(p) {
         notify: normalizeNotifyPrefs(obj(src.notify, {})),
         bank: normalizeBankPrefs(obj(src.bank, {})),
         fonts: obj(src.fonts, {}),
-        // «Стена» (js/wall.js): [{ id блока, w — ширина в колонках 1–4, h — высота в px или 0 (по содержимому), c — компактный (узкий) блок }]
-        wall: Array.isArray(src.wall) ? src.wall.filter(x => x && typeof x.id === 'string')
-            .map(x => ({ id: x.id.slice(0, 80), w: Math.min(4, Math.max(1, Number(x.w) || 2)), h: Math.min(1600, Math.max(0, Number(x.h) || 0)), ...(x.c === true ? { c: true } : {}) })) : [],
         // Размеры блоков (js/sizes.js): { id блока: 's' | 'm' | 'l' }
         sizes: Object.fromEntries(Object.entries(obj(src.sizes, {})).filter(([k, v]) => typeof k === 'string' && k.length < 80 && ['s', 'm', 'l'].includes(v)).slice(0, 200)),
         // Ширина страниц на ПК (js/sizes.js → «Масштаб» страницы): { id блока: 'm' | 'l' }, компактная ('s') — по умолчанию
@@ -117,7 +114,6 @@ function setUiPrefs(p) {
     if (typeof renderNotifySettings === 'function') renderNotifySettings();
     applyLayoutPrefs();
     renderLayoutSettings();
-    if (typeof applyWall === 'function') applyWall();
     if (typeof applyCardSizes === 'function') applyCardSizes();
     if (typeof applyTheme === 'function' && typeof currentThemeId !== 'undefined') applyTheme(currentThemeId, { save: false }); // шрифты с другого устройства
 }
@@ -165,7 +161,6 @@ function enhanceCards(root = document) {
             const ctls = document.createElement('span');
             ctls.className = 'w95-ctls';
             ctls.innerHTML =
-                (card.id && !card.classList.contains('wall-info') && !card.hasAttribute('data-wall-fixed') ? '<button type="button" class="w95-ctl w95-ctl-pin" onclick="toggleWallCard(this)" title="На стену" aria-label="Добавить блок на стену"><span class="material-icons">push_pin</span></button>' : '') +
                 (card.id && !card.classList.contains('wall-info') ? '<button type="button" class="w95-ctl w95-ctl-size" onclick="openCardSizeMenu(this)" title="Размер блока" aria-label="Размер блока" aria-haspopup="menu"></button>' : '') +
                 '<button type="button" class="w95-ctl w95-ctl-min" onclick="toggleCardCollapse(this)" title="Свернуть" aria-label="Свернуть блок"></button>' +
                 '<button type="button" class="w95-ctl w95-ctl-max" onclick="toggleMaximize(this)" title="Развернуть" aria-label="Развернуть на весь экран"></button>' +
@@ -174,9 +169,6 @@ function enhanceCards(root = document) {
         } else {
             // готовая панель кнопок в разметке: «_» тоже становится настоящей кнопкой, и появляется булавка «На стену»
             const ctlsBox = h.querySelector('.w95-ctls');
-            if (card.id && !card.hasAttribute('data-wall-fixed') && !ctlsBox.querySelector('.w95-ctl-pin')) {
-                ctlsBox.insertAdjacentHTML('afterbegin', '<button type="button" class="w95-ctl w95-ctl-pin" onclick="toggleWallCard(this)" title="На стену" aria-label="Добавить блок на стену"><span class="material-icons">push_pin</span></button>');
-            }
             if (card.id && !card.classList.contains('wall-info') && !ctlsBox.querySelector('.w95-ctl-size')) {
                 const before = ctlsBox.querySelector('.w95-ctl-min');
                 (before || ctlsBox).insertAdjacentHTML(before ? 'beforebegin' : 'afterbegin', '<button type="button" class="w95-ctl w95-ctl-size" onclick="openCardSizeMenu(this)" title="Размер блока" aria-label="Размер блока" aria-haspopup="menu"></button>');
@@ -213,15 +205,13 @@ function enhanceCards(root = document) {
 function ensureCardFoot(card) {
     if (card.parentElement && card.parentElement.closest('.card')) return; // вложенный блок — без своих кнопок
     const canSize = !!card.id && !card.classList.contains('wall-info');
-    const canPin = canSize && !card.hasAttribute('data-wall-fixed');
     let foot = card.querySelector(':scope > .card-foot');
     if (!canSize) { if (foot) foot.remove(); return; }
     if (!foot) {
         foot = document.createElement('div');
         foot.className = 'card-foot';
         foot.innerHTML =
-            '<button type="button" class="btn-secondary foot-btn foot-size" onclick="openCardSizeMenu(this)" aria-haspopup="menu"><span class="material-icons" aria-hidden="true">aspect_ratio</span><span>Масштаб</span></button>' +
-            (canPin ? '<button type="button" class="btn-secondary foot-btn foot-pin" onclick="openFootPin(this)" aria-haspopup="menu"><span class="material-icons" aria-hidden="true">push_pin</span><span>На стену</span></button>' : '');
+            '<button type="button" class="btn-secondary foot-btn foot-size" onclick="openCardSizeMenu(this)" aria-haspopup="menu"><span class="material-icons" aria-hidden="true">aspect_ratio</span><span>Масштаб</span></button>';
     }
     if (foot !== card.lastElementChild) card.appendChild(foot); // всегда самый нижний
     if (typeof syncFootSize === 'function') syncFootSize(card);
@@ -306,7 +296,7 @@ function renderLayoutSettings() {
         <label class="sw-row sw-big"><span class="sw-text"><b>Каждый блок — отдельная страница</b><small>Включено — один блок на весь экран, без сетки блоков</small></span>
             <input type="checkbox" class="ios-switch is-lg" ${l.noBlocks ? 'checked' : ''} onchange="setLayoutPref('noBlocks', this.checked)" aria-label="Каждый блок — отдельная страница"></label>
         <p class="hint">Вместо сетки блоков в каждом разделе — один блок на весь экран. Если блоков немного, они переключаются вкладками сверху, если много — списком. Кнопки размера, «На стену», «свернуть» и «развернуть» убираются. «Стена» остаётся как есть. Не действует в темах «Windows 95_Пуск» и «Windows 95_Экстра» (у них свои окна).</p>
-        <p class="hint">В меню остаются «Записи», «Стена» и «Настройки». Нужный блок можно добавить в меню отдельной страницей: Настройки → «Пункты меню» → «Блоки как страницы меню». Кнопка «На стену» на странице спрашивает, каким сделать блок на стене: компактным или оригинальным.</p>
+        <p class="hint">В меню остаются «Записи» и «Настройки». Нужный блок можно добавить в меню отдельной страницей: Настройки → «Пункты меню» → «Блоки как страницы меню». Кнопка «На стену» на странице спрашивает, каким сделать блок на стене: компактным или оригинальным.</p>
         <h4 class="font-sub">Меню на телефоне</h4>
         ${seg('mobileMenu', [['bottom', 'Внизу'], ['top', 'Сверху'], ['left', 'Слева'], ['burger', 'Гамбургер ☰']])}
         <div class="layout-pc-only">
@@ -332,13 +322,8 @@ function renderSplashExtra() {
     const today = almatyIsoNow().slice(0, 10);
     const spent = transactions.filter(tx => tx.type === 'expense' && !tx.isSystem && getTxDateStr(tx.date) === today).reduce((s, tx) => s + tx.amount, 0);
     const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₸';
-    let goalHtml = '';
-    if (typeof sortedGoals === 'function') {
-        const g = sortedGoals().find(x => goalSaved(x) < x.price);
-        if (g) goalHtml = `<div class="splash-stat"><span>Цель</span><b data-i18n-skip>${escapeHtml(g.title.slice(0, 40))}</b><small>${Math.round(goalSaved(g) / g.price * 100)}%</small></div>`;
-    }
     el.innerHTML = `<div class="splash-stat"><span>Баланс</span><b>${fmt(balance)}</b></div>
-        <div class="splash-stat"><span>Потрачено сегодня</span><b>${fmt(spent)}</b></div>${goalHtml}`;
+        <div class="splash-stat"><span>Потрачено сегодня</span><b>${fmt(spent)}</b></div>`;
 }
 
 window.addEventListener('DOMContentLoaded', () => {

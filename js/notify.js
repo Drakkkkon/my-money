@@ -141,12 +141,6 @@ function checkSubReminders() {
 
 // ---------- Утро 9:00 ----------
 function morningText() {
-    const goals = typeof sortedGoals === 'function' ? sortedGoals().filter(g => goalSaved(g) < g.price) : [];
-    if (goals.length) {
-        const g = goals[0];
-        const left = g.price - goalSaved(g);
-        return `Ваши цели: накопить на «${g.title}» — осталось ${fmtTenge(left)}` + (goals.length > 1 ? ` (и ещё ${goals.length - 1})` : '') + '.';
-    }
     return manualLimit > 0 ? `Дневной лимит на сегодня: ${fmtTenge(manualLimit)}. Хорошего дня!` : 'Хорошего дня! Добавьте цель в разделе «Цели», и я буду напоминать о ней по утрам.';
 }
 
@@ -299,7 +293,6 @@ function runNotifyChecks() {
     try { checkSubReminders(); } catch (e) { console.warn('Напоминания подписок', e); }
     try { checkMorning(); } catch (e) { console.warn('Утреннее уведомление', e); }
     checkDailyExport().catch(e => console.warn('Выгрузка за день', e));
-    if (typeof checkBankAlerts === 'function') { try { checkBankAlerts(); } catch (e) {} }
 }
 
 // ---------- Настройки подписки: время и напоминания ----------
@@ -308,7 +301,7 @@ function remindersLabel(list) {
     if (!list.length) return tr('без напоминаний');
     return NOTIFY_OFFSETS.filter(o => list.includes(o.id)).map((o, i) => {
         const s = tr(o.label);
-        return i === 0 || appLang === 'de' ? s : s[0].toLowerCase() + s.slice(1);
+        return i === 0 ? s : s[0].toLowerCase() + s.slice(1);
     }).join(', ');
 }
 
@@ -379,7 +372,6 @@ async function renderNotifySettings() {
         ${perm !== 'granted' && perm !== 'unsupported' ? '<button type="button" class="btn-primary btn-block" onclick="requestNotifyPermission()"><span class="material-icons">notifications</span> Разрешить уведомления</button>' : ''}
         <label class="hdr-part"><input type="checkbox" ${n.morning ? 'checked' : ''} onchange="setNotifyPref('morning', this.checked)"> Каждое утро в 9:00: «Доброе утро» и ваши цели</label>
         <label class="hdr-part"><input type="checkbox" ${n.daily ? 'checked' : ''} onchange="setNotifyPref('daily', this.checked)"> В 23:00 сохранять Excel и PDF с записями за день</label>
-        <label class="hdr-part"><input type="checkbox" ${n.bank ? 'checked' : ''} onchange="setNotifyPref('bank', this.checked)"> Предупреждения по банковскому счёту</label>
         <p class="hint">Напоминания для новых подписок (у каждой подписки меняются кнопкой <span class="material-icons inline-icon">notifications</span> в «Подписках»):</p>
         <div class="remind-opts">${NOTIFY_OFFSETS.map(o => `<label class="remind-opt"><input type="checkbox" value="${o.id}" ${n.subDefault.includes(o.id) ? 'checked' : ''} onchange="setDefaultReminder('${o.id}', this.checked)"> ${o.label}</label>`).join('')}</div>
         <h4 class="notify-sub">Папка для выгрузок за день</h4>

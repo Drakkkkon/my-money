@@ -253,14 +253,13 @@
     const ADD = {
         transactions: { label: 'Новая запись', focus: '#amount' },
         subscriptions: { label: 'Новая подписка', focus: '#sub-name' },
-        salary: { label: 'Внести зарплату', focus: '#salary-amount' },
-        wishlist: { label: 'Новая цель', focus: '#goal-url' },
-        prices: { label: 'Добавить цену', focus: '#pr-product' },
+        wishlist: { label: 'Новая покупка', focus: '#shop-input' },
         quotes: { label: 'Добавить компанию', call: 'openQuoteSearch' },
         settings: { label: 'Новая категория', focus: '#new-category' }
     };
 
     function addNew(w) {
+        if (w.page === 'transactions' && window.mmOpenEntry) { window.mmOpenEntry(); return; }
         const cfg = ADD[w.page];
         if (!cfg) return;
         if (cfg.call) { if (typeof window[cfg.call] === 'function') window[cfg.call](); return; }
@@ -283,10 +282,6 @@
     function toggleCollapse(card) {
         const b = card.querySelector(':scope > h3 .w95-ctl-min');
         if (b && typeof toggleCardCollapse === 'function') toggleCardCollapse(b);
-    }
-    function toggleWall(card) {
-        const b = card.querySelector(':scope > h3 .w95-ctl-pin');
-        if (b && typeof toggleWallCard === 'function') toggleWallCard(b);
     }
 
     const onDesk = (id) => !!(D.desktop && id && D.desktop.hasBlock(id));
@@ -380,9 +375,6 @@
                     sizeItems(b.id).forEach(x => sub.push(x));
                     sub.push({ sep: true });
                     if (!own) sub.push({ label: b.el.classList.contains('is-collapsed') ? 'Развернуть блок' : 'Свернуть блок', action: () => toggleCollapse(b.el) });
-                    if (!own && !b.el.hasAttribute('data-wall-fixed') && b.el.querySelector(':scope > h3 .w95-ctl-pin')) {
-                        sub.push({ label: b.el.classList.contains('on-wall') ? 'Убрать со стены' : 'Повесить на стену', action: () => toggleWall(b.el) });
-                    }
                     sub.push({ label: 'Значок на рабочем столе', check: onDesk(b.id), action: () => toggleDesk(b) });
                 }
                 return sub;

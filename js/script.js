@@ -3,7 +3,7 @@
 // Заглушки на случай, если какой-то из файлов js/*.js не загрузился (нет сети, старая копия страницы):
 // приложение должно запуститься в любом случае, просто без этой части.
 ['playSound', 'playStartupChime', 'renderSoundSettings', 'applySavedTheme',
-    'openSoundPicker', 'initW95Scrollbars', 'renderGoals', 'migrateLegacyGoal', 'runGoalAutoSave', 'renderAllQuotes',
+    'openSoundPicker', 'initW95Scrollbars', 'renderAllQuotes',
     'onQuotesTabShown', 'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'renderSoundLibrary',
     'renderShoppingAndPrices', 'renderPrices', 'renderBank', 'renderNotifySettings', 'openSubReminders', 'renderSplashExtra']
     .forEach(name => { if (typeof window[name] !== 'function') window[name] = function () {}; });
@@ -32,14 +32,17 @@ let legacyObEntries = [];  // finance_oldbook
 let legacyObLinks = [];    // finance_ob_links
 let customCategories = []; // свои категории пользователя: [{ id, name }]
 let myChart = null;
+// Прежние цели (раздел убран в 4.22.0): только хранятся и синхронизируются, чтобы ничего не пропало
+let goalsList = [];
+try { goalsList = JSON.parse(localStorage.getItem('finance_goals') || '[]') || []; } catch (e) {}
+if (!Array.isArray(goalsList)) goalsList = [];
+function saveGoalsLocal() { try { localStorage.setItem('finance_goals', JSON.stringify(goalsList)); } catch (e) {} }
 
 window.onload = function() {
     // Слайдер разблокировки — первым: заставка не должна «зависнуть», даже если что-то ниже сломается
     safeStep('слайдер', initSlider);
     safeStep('данные', loadData);
-    safeStep('старая цель', migrateLegacyGoal);
     safeStep('перенос лимита', checkDailyRollover);
-    safeStep('автосписание на цели', () => runGoalAutoSave(false));
 
     let dtInput = document.getElementById('tx-datetime');
     if (dtInput) dtInput.value = almatyIsoNow();
@@ -172,25 +175,7 @@ function checkDailyRollover() {
         return;
     }
     
-    if (lastDate !== today && manualLimit > 0) {
-        let dayExpenses = transactions
-            .filter(t => getTxDateStr(t.date) === lastDate && t.type === 'expense' && !t.isSystem)
-            .reduce((sum, t) => sum + t.amount, 0);
-            
-        let saved = manualLimit - dayExpenses;
-        
-        if (saved > 0 && (priorityGoal.amount > 0 || (typeof goalsList !== 'undefined' && goalsList.length > 0))) {
-            savings += saved;
-            transactions.push({
-                id: Date.now().toString(),
-                type: 'expense',
-                amount: saved,
-                category: 'Автоперенос в копилку (остаток лимита)',
-                date: lastDate + 'T23:59',
-                isSystem: true
-            });
-            updateUI(true);
-        }
+    if (lastDate !== today) {
         localStorage.setItem('finance_lastDate', today);
     }
 }
@@ -200,9 +185,7 @@ function updateUI(pushToCloud = false) {
 
     renderTransactions();
     renderSubscriptions();
-    if(typeof renderSalaryList === "function") renderSalaryList();
-    renderGoals();
-    generateReport();
+        generateReport();
     renderStatistics();
     renderCategorySettings();
     renderAllIconSettings();
@@ -214,7 +197,6 @@ function updateUI(pushToCloud = false) {
     renderAllQuotes();
     renderSoundLibrary();
     renderShoppingAndPrices();
-    renderBank();
     renderSplashExtra();
 
     // Если флаг pushToCloud true, изменения отправляются на Google Диск (с небольшой задержкой, пачкой)
@@ -531,8 +513,7 @@ function renderTransactions() {
         g.items.reverse().forEach(tx => {
             let sign = tx.type === 'income' ? '+' : '-';
             let timeStr = (tx.date && tx.date.includes('T')) ? ` <span style="font-size:12px;color:var(--text-muted);">${tx.date.split('T')[1]}</span>` : '';
-            let commentStr = (tx.comment ? `<span class="tx-comment">${escapeHtml(tx.comment)}</span>` : '')
-                + (typeof receiptPhotoHtml === 'function' ? receiptPhotoHtml(tx) : ''); // фото чека на Google Диске
+            let commentStr = (tx.comment ? `<span class="tx-comment">${escapeHtml(tx.comment)}</span>` : '');
             let div = document.createElement('div');
             div.className = `tx-item ${tx.type}`;
             div.innerHTML = `
@@ -642,12 +623,12 @@ function saveTx(type) {
 
     if (!amountEl || !categoryEl || !datetimeEl) return;
 
-    const amount = parseFloat(amountEl.value);
-    const category = categoryEl.value.trim();
-    const datetime = datetimeEl.value; 
-    
-    if (!amount || !category || !datetime) {
-        alert('Заполните все поля!');
+    const amount = parseFloat(String(amountEl.value).replace(',', '.'));
+    const category = categoryEl.value.trim() || 'Без категории';
+    const datetime = datetimeEl.value || almatyIsoNow();
+
+    if (!(amount > 0)) {
+        alert('Введите сумму.');
         return;
     }
     
@@ -669,32 +650,20 @@ function deleteTx(id) {
 }
 
 function editTx(id) {
-    let tx = transactions.find(t => t.id === id);
-    if(tx) {
-        let editIdEl = document.getElementById('edit-id');
-        let dtEl = document.getElementById('tx-datetime');
-        let amountEl = document.getElementById('amount');
-        let catEl = document.getElementById('category');
-        let addBtns = document.getElementById('add-btns');
-        let saveEditBtn = document.getElementById('save-edit-btn');
-
-        if (editIdEl) editIdEl.value = tx.id;
-        if (dtEl) dtEl.value = (tx.date && tx.date.includes('T')) ? tx.date : (tx.date + 'T00:00');
-        // запись в другой валюте редактируется в исходной валюте
-        const foreign = tx.currency && tx.currency !== 'KZT' && tx.origAmount;
-        if (amountEl) amountEl.value = foreign ? tx.origAmount : tx.amount;
-        if (typeof setTxCurrency === 'function') setTxCurrency(foreign ? tx.currency : 'KZT');
-        if (catEl) catEl.value = tx.category;
-        setFormComment('tx', tx.comment || '');
-        renderCategoryTiles();
-
-        if (addBtns) addBtns.style.display = 'none';
-        if (saveEditBtn) saveEditBtn.style.display = 'flex';
-        { const ec = document.querySelector('.forms.card'); if (ec) ec.classList.add('is-editing'); } // при правке запись показывается целиком, даже в «Маленьком» размере
-        
-        let mainWrap = document.querySelector('.main-wrapper');
-        if (mainWrap) mainWrap.scrollTo(0, 0);
-    }
+    const tx = transactions.find(t => t.id === id);
+    if (!tx) return;
+    const el = i => document.getElementById(i);
+    // запись в другой валюте редактируется в исходной валюте
+    const foreign = tx.currency && tx.currency !== 'KZT' && tx.origAmount;
+    window.mmOpenEntry(tx.type);
+    el('edit-id').value = tx.id;
+    el('tx-datetime').value = (tx.date && tx.date.includes('T')) ? tx.date : (tx.date + 'T00:00');
+    el('amount').value = foreign ? tx.origAmount : tx.amount;
+    if (typeof setTxCurrency === 'function') setTxCurrency(foreign ? tx.currency : 'KZT');
+    el('category').value = tx.category;
+    setFormComment('tx', tx.comment || '');
+    renderCategoryTiles();
+    window.mmEntrySync();
 }
 
 function saveEdit() {
@@ -706,11 +675,14 @@ function saveEdit() {
     if (!editIdEl || !amountEl || !categoryEl || !datetimeEl) return;
 
     const id = editIdEl.value;
-    const amount = parseFloat(amountEl.value);
-    const category = categoryEl.value.trim();
+    const amount = parseFloat(String(amountEl.value).replace(',', '.'));
+    const category = categoryEl.value.trim() || 'Без категории';
     const datetime = datetimeEl.value;
     
-    if (!amount || !category || !datetime) return;
+    if (!(amount > 0) || !datetime) {
+        alert('Введите сумму и дату.');
+        return;
+    }
     
     let tx = transactions.find(t => t.id === id);
     if(tx) {
@@ -723,6 +695,8 @@ function saveEdit() {
             Object.assign(tx, conv.extra);
             tx.amount = conv.amount;
         }
+        const typeBtn = document.querySelector('#entry [data-type].is-on');
+        if (typeBtn) tx.type = typeBtn.dataset.type;
         tx.category = category;
         tx.date = datetime;
         const comment = getFormComment('tx');
@@ -734,24 +708,10 @@ function saveEdit() {
 }
 
 function clearForm() {
-    let amountEl = document.getElementById('amount');
-    let categoryEl = document.getElementById('category');
-    let editIdEl = document.getElementById('edit-id');
-    let addBtns = document.getElementById('add-btns');
-    let saveEditBtn = document.getElementById('save-edit-btn');
-    let dtEl = document.getElementById('tx-datetime');
-
-    if (amountEl) amountEl.value = '';
-    if (categoryEl) categoryEl.value = '';
-    if (editIdEl) editIdEl.value = '';
+    const el = i => document.getElementById(i);
+    ['amount', 'category', 'edit-id'].forEach(i => { if (el(i)) el(i).value = ''; });
     setFormComment('tx', '');
-    if (addBtns) addBtns.style.display = 'flex';
-    if (saveEditBtn) saveEditBtn.style.display = 'none';
-    { const ec = document.querySelector('.forms.card'); if (ec) ec.classList.remove('is-editing'); }
-    
-    if (dtEl) {
-        dtEl.value = almatyIsoNow();
-    }
+    if (el('tx-datetime')) el('tx-datetime').value = almatyIsoNow();
     renderCategoryTiles();
     if (typeof setTxCurrency === 'function') setTxCurrency('KZT'); // валюта по умолчанию — тенге
     const voiceBox = document.getElementById('voice-result');
@@ -1194,7 +1154,6 @@ function buildPdfDefinition(rows, list = transactions, title = 'My Money — в�
                     { stack: [{ text: 'Доходы', style: 'muted' }, { text: fmtMoney(income) + ' тг', style: 'kpi', color: '#1b5e20' }] },
                     { stack: [{ text: 'Расходы', style: 'muted' }, { text: fmtMoney(expense) + ' тг', style: 'kpi', color: '#b71c1c' }] },
                     { stack: [{ text: 'Баланс', style: 'muted' }, { text: fmtMoney(balance) + ' тг', style: 'kpi' }] },
-                    { stack: [{ text: 'Копилка', style: 'muted' }, { text: fmtMoney(savings) + ' тг', style: 'kpi' }] }
                 ],
                 margin: [0, 0, 0, 12]
             },
@@ -1396,10 +1355,8 @@ function showTab(tabId, btn, navId) {
         if (mainWrapper) mainWrapper.scrollTop = 0;
     }
     
-    if (typeof applyCardSizes === 'function') setTimeout(applyCardSizes, 0); // колонки видимого раздела
     if (typeof pagesOnTabShown === 'function') pagesOnTabShown(tabId); // 4.9.0: меню Настроек, страницы-блоки, блок баланса только на Стене (js/pages.js)
     if (tabId === 'quotes') onQuotesTabShown();
-    if (tabId === 'prices') renderPrices(); // диаграмме нужен видимый холст
 
     // Подсвечиваем пункт в обоих меню (боковом и нижнем). navId — пункт «блок как страница» (pg:<id блока>), он живёт в том же разделе
     currentTabId = tabId;
@@ -1414,14 +1371,11 @@ function showTab(tabId, btn, navId) {
 // иначе не останется способа вернуть пункты обратно.
 const MENU_ITEMS = [
     { id: 'transactions', icon: 'list', label: 'Записи' },
-    { id: 'wall', icon: 'dashboard', label: 'Стена' },
     { id: 'subscriptions', icon: 'autorenew', label: 'Подписки' },
-    { id: 'salary', icon: 'payments', label: 'Зарплата' },
     { id: 'statistics', icon: 'pie_chart', label: 'Статистика' },
     { id: 'reports', icon: 'bar_chart', label: 'Отчёты' },
-    { id: 'wishlist', icon: 'star', label: 'Цели' },
+    { id: 'wishlist', icon: 'shopping_cart', label: 'Покупки' },
     { id: 'quotes', icon: 'candlestick_chart', label: 'Котировки' },
-    { id: 'prices', icon: 'sell', label: 'Цены' },
     { id: 'experimental', icon: 'science', label: 'Экспериментальные функции' }, // 4.18.0: js/experimental.js
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
@@ -1430,7 +1384,7 @@ let currentTabId = 'transactions';
 let currentNavId = 'transactions'; // выбранный пункт меню: id раздела или pg:<id блока>
 
 // 4.10.0: в режиме «страницы вместо блоков» (js/pages.js) в меню остаются эти три раздела и блоки-страницы, выбранные в Настройках
-const PAGES_MENU_BASE = ['transactions', 'wall', 'experimental', 'settings'];
+const PAGES_MENU_BASE = ['transactions', 'experimental', 'settings'];
 function menuPagesMode() { return typeof pagesActive === 'function' && pagesActive(); }
 
 function getMenuState() {
@@ -1705,85 +1659,6 @@ function initMenuDrag() {
     document.addEventListener('focusin', () => setTimeout(keepGuard, 0));
     setInterval(keepGuard, 1000);
 })();
-
-// ЗАРПЛАТА
-function addSalary() {
-    let amountEl = document.getElementById('salary-amount');
-    let commentEl = document.getElementById('salary-comment');
-    if (!amountEl) return;
-    
-    let amount = parseFloat(amountEl.value);
-    let comment = commentEl ? commentEl.value.trim() : '';
-    
-    if (!amount || amount <= 0) {
-        alert('Введите корректную сумму!');
-        return;
-    }
-    
-    let datetimeNow = almatyIsoNow();
-
-    let categoryName = comment ? `Зарплата: ${comment}` : 'Зарплата';
-    
-    transactions.push({
-        id: Date.now().toString(),
-        type: 'income',
-        amount: amount,
-        category: categoryName,
-        date: datetimeNow,
-        isSalary: true // Флаг для сортировки в меню зарплаты
-    });
-    
-    if(amountEl) amountEl.value = '';
-    if(commentEl) commentEl.value = '';
-    
-    updateUI(true);
-    alert('Зарплата успешно зачислена!');
-}
-
-function renderSalaryList() {
-    const sList = document.getElementById('salary-list');
-    if (!sList) return;
-    sList.innerHTML = '';
-    
-    let salaryTxs = transactions.filter(t => t.isSalary || t.category.toLowerCase().includes('зарплата'));
-    
-    if (salaryTxs.length === 0) {
-        sList.innerHTML = '<p class="hint" style="text-align:center; padding: 20px;">Зачислений пока нет</p>';
-        return;
-    }
-    
-    let sortedTxs = [...salaryTxs].sort((a,b) => new Date((b.date||'').replace('T', ' ')) - new Date((a.date||'').replace('T', ' ')));
-    
-    let totalSalary = 0;
-    
-    sortedTxs.forEach(tx => {
-        totalSalary += tx.amount;
-        let dStr = (tx.date && tx.date.includes('T')) ? tx.date.split('T') : [tx.date, ''];
-        
-        let div = document.createElement('div');
-        div.className = 'sub-item'; // Используем стиль как у подписок для красоты
-        div.innerHTML = `
-            <div class="sub-info">
-                <strong>${tx.category}</strong><br>
-                <span style="font-size: 12px; color: var(--text-muted);">${dStr[0]} ${dStr[1]}</span>
-            </div>
-            <strong style="font-size: 16px; color: var(--income);">+${tx.amount} ₸</strong>
-            <div class="sub-actions">
-                <button type="button" onclick="deleteTx('${tx.id}')"><span class="material-icons" style="font-size:18px; color:#d32f2f;">delete</span></button>
-            </div>
-        `;
-        sList.appendChild(div);
-    });
-    
-    // Добавляем итог
-    let totalDiv = document.createElement('div');
-    totalDiv.style.marginTop = '15px';
-    totalDiv.style.paddingTop = '10px';
-    totalDiv.style.borderTop = '1px dashed #ccc';
-    totalDiv.style.textAlign = 'right';
-    totalDiv.innerHTML = `<strong>Всего получено: <span style="color:var(--income)">${totalSalary} ₸</span></strong>`;
-    sList.appendChild(totalDiv);
-}
 
 // Авто-выгрузка статистики каждый день в 23:00
 setInterval(() => {

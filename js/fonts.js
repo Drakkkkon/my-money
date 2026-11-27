@@ -3,12 +3,12 @@
 // (Windows 95, Windows Vista, Mac OS, Windows 8 Метро, Android). Шрифт выбирается отдельно для заголовков/кнопок
 // и для текста/цифр и запоминается для группы тем: при смене темы на другую группу действует её выбор.
 // Свои шрифты (TTF, OTF, WOFF, WOFF2) хранятся на устройстве; перед установкой приложение проверяет, какие
-// буквы в шрифте есть (русские, казахские, дореформенные, латиница, цифры, ₸) и насколько он шире/выше обычного.
+// буквы в шрифте есть (русские, латиница, цифры, ₸) и насколько он шире/выше обычного.
 // Выбор шрифтов — uiPrefs.fonts (js/layout.js), синхронизируется через Google Диск.
 
 const FONT_GROUPS = [
-    { id: 'win95', name: 'Windows 95' }, { id: 'vista', name: 'Windows Vista' },
-    { id: 'mac', name: 'Mac OS' }, { id: 'metro', name: 'Windows 8 Метро' }, { id: 'android', name: 'Android' }
+    { id: 'win95', name: 'Windows 95' },
+    { id: 'android', name: 'Android' }
 ];
 const FONT_LIB = [
     // общие — для всех тем
@@ -18,14 +18,11 @@ const FONT_LIB = [
     // Windows 95
     { id: 'pixelify', name: 'Pixelify Sans', family: "'Pixelify Sans'", group: 'win95', css: 'Pixelify+Sans:wght@400;600' },
     { id: 'plex-mono', name: 'IBM Plex Mono', family: "'IBM Plex Mono'", group: 'win95', css: 'IBM+Plex+Mono:wght@400;600' },
-    // Windows Vista
-    { id: 'roboto', name: 'Roboto', family: "'Roboto'", group: 'vista', css: 'Roboto:wght@400;500;700' },
-    { id: 'exo2', name: 'Exo 2', family: "'Exo 2'", group: 'vista', css: 'Exo+2:wght@400;600' },
-    // Mac OS
-    { id: 'nunito', name: 'Nunito', family: "'Nunito'", group: 'mac', css: 'Nunito:wght@400;600;700' },
-    { id: 'comfortaa', name: 'Comfortaa', family: "'Comfortaa'", group: 'mac', css: 'Comfortaa:wght@400;600;700' },
-    // Windows 8 Метро
-    { id: 'montserrat', name: 'Montserrat', family: "'Montserrat'", group: 'metro', css: 'Montserrat:wght@300;400;600' },
+    { id: 'roboto', name: 'Roboto', family: "'Roboto'", group: 'android', css: 'Roboto:wght@400;500;700' },
+    { id: 'exo2', name: 'Exo 2', family: "'Exo 2'", group: 'android', css: 'Exo+2:wght@400;600' },
+    { id: 'nunito', name: 'Nunito', family: "'Nunito'", group: 'android', css: 'Nunito:wght@400;600;700' },
+    { id: 'comfortaa', name: 'Comfortaa', family: "'Comfortaa'", group: 'android', css: 'Comfortaa:wght@400;600;700' },
+    { id: 'montserrat', name: 'Montserrat', family: "'Montserrat'", group: 'android', css: 'Montserrat:wght@300;400;600' },
     // Android: шрифт Pixel / Android 16 (Google Sans Flex подключён в index.html) и Roboto Flex
     { id: 'google-sans-flex', name: 'Google Sans Flex', family: "'Google Sans Flex'", group: 'android', css: 'Google+Sans+Flex:wght@400;500;700' },
     { id: 'roboto-flex', name: 'Roboto Flex', family: "'Roboto Flex'", group: 'android', css: 'Roboto+Flex:wght@400;500;700' }

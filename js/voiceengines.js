@@ -9,7 +9,7 @@
 //         загрузки модели (40–80 МБ). Медленнее и менее точен, чем облачные.
 // Звук для ИИ, веб-сервисов и Whisper записывается через микрофон (MediaRecorder) и переводится в WAV 16 кГц — так он
 // одинаково принимается всеми сервисами и на всех телефонах. «Авто»: ИИ с ключом → веб с ключом → браузер → Whisper.
-// Ключи Gemini и OpenAI — те же, что у распознавания фото (localStorage finance_ocr_keys): вписывать дважды не нужно.
+// Ключи Gemini и OpenAI хранятся в localStorage finance_ocr_keys.
 // Выбор помощника, язык и прочее — localStorage finance_voice_prefs (на устройстве, в синхронизацию не идёт).
 
 const VOICE_PREFS_STORE = 'finance_voice_prefs';
@@ -30,13 +30,13 @@ const VOICE_LANGS = [
 
 const VOICE_ENGINES = [
     { id: 'gemini', group: 'ai', name: 'Gemini (Google)', key: true, shared: true, model: 'gemini-2.5-flash', models: ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash'],
-      hint: 'ИИ слышит запись и сразу отдаёт текст, сумму, категорию, тип и день. Ключ тот же, что для распознавания фото (aistudio.google.com → Get API key; есть бесплатный лимит).',
+      hint: 'ИИ слышит запись и сразу отдаёт текст, сумму, категорию, тип и день. Ключ — aistudio.google.com → Get API key; есть бесплатный лимит.',
       speed: '1–3 с', accuracy: 'очень высокая', keyUrl: 'https://aistudio.google.com/apikey' },
     { id: 'groq', group: 'web', name: 'Groq (Whisper)', key: true, model: 'whisper-large-v3-turbo', models: ['whisper-large-v3-turbo', 'whisper-large-v3'],
       hint: 'Самое быстрое облачное распознавание: модель Whisper на серверах Groq. Бесплатный лимит, ключ — в console.groq.com → API Keys.',
       speed: '0,5–1,5 с', accuracy: 'высокая; сумму и категорию разбирает приложение', keyUrl: 'https://console.groq.com/keys' },
     { id: 'openai', group: 'web', name: 'OpenAI (распознавание речи)', key: true, shared: true, model: 'gpt-4o-mini-transcribe', models: ['gpt-4o-mini-transcribe', 'gpt-4o-transcribe', 'whisper-1'],
-      hint: 'Облачное распознавание речи OpenAI. Ключ тот же, что для распознавания фото (platform.openai.com). Оплата за минуту записи — копейки.',
+      hint: 'Облачное распознавание речи OpenAI. Ключ — platform.openai.com. Оплата за минуту записи — копейки.',
       speed: '1–3 с', accuracy: 'высокая; сумму и категорию разбирает приложение', keyUrl: 'https://platform.openai.com/api-keys' },
     { id: 'gspeech', group: 'web', name: 'Google Cloud Speech-to-Text', key: true,
       hint: 'Нужен проект Google Cloud с включённым Speech-to-Text API и ключом API (первые 60 минут в месяц бесплатно).',
@@ -52,7 +52,7 @@ const VOICE_ENGINES = [
       speed: '3–10 с', accuracy: 'ниже средней' }
 ];
 const VOICE_GROUP_NAMES = { ai: 'ИИ', web: 'Веб', browser: 'Браузер', local: 'На устройстве' };
-const VOICE_PARSE_AI = [ // кто может «причесать» уже готовый текст фразы (ключи — те же, что у распознавания фото)
+const VOICE_PARSE_AI = [ // кто может «причесать» уже готовый текст фразы 
     { id: 'gemini', name: 'Gemini (Google)' }, { id: 'claude', name: 'Claude (Anthropic)' }, { id: 'openai', name: 'OpenAI (ChatGPT)' }
 ];
 
@@ -396,9 +396,8 @@ async function voiceLocalWhisper(id, clip, ctx, onProgress) {
     return { text: String((out && out.text) || '').trim() };
 }
 
-// Готовый текст → поля записи через ИИ (Gemini, Claude, OpenAI). Ключи и модели — как у распознавания фото
+// Готовый текст → поля записи через ИИ (Gemini, Claude, OpenAI)
 function voiceParseAiModel(id) {
-    if (typeof ocrModelOf === 'function' && typeof ocrEngine === 'function' && ocrEngine(id)) return ocrModelOf(id);
     return { gemini: 'gemini-2.5-flash', claude: 'claude-haiku-5-5', openai: 'gpt-5.4-nano' }[id];
 }
 function voiceParseAiPick() {
@@ -541,7 +540,7 @@ function renderVoiceSettings(force) {
         <label class="field-inline"><span>Уточнять фразу ИИ</span><select onchange="voiceSetPref('parseAi', this.value)">${parseOpts}</select></label>
         <label class="hdr-part"><input type="checkbox" ${prefs.autoStop ? 'checked' : ''} onchange="voiceSetPref('autoStop', this.checked)"> Останавливать запись, когда вы замолчали</label>
         <label class="hdr-part"><input type="checkbox" ${prefs.fallback ? 'checked' : ''} onchange="voiceSetPref('fallback', this.checked)"> Если выбранный помощник не сработал — пробовать следующий</label>
-        <p class="hint">«Авто»: ИИ с ключом → веб с ключом → браузер → Whisper на устройстве. «Уточнять фразу ИИ» (для веб-сервисов, браузера и Whisper): готовый текст дополнительно уходит в Gemini, Claude или OpenAI (ключи — как у распознавания фото), чтобы точнее найти сумму, категорию и тип; при сбое работает обычный разбор. Gemini в роли помощника справляется сам.</p>
+        <p class="hint">«Авто»: ИИ с ключом → веб с ключом → браузер → Whisper на устройстве. «Уточнять фразу ИИ» (для веб-сервисов, браузера и Whisper): готовый текст дополнительно уходит в Gemini, Claude или OpenAI, чтобы точнее найти сумму, категорию и тип; при сбое работает обычный разбор. Gemini в роли помощника справляется сам.</p>
         <h4 class="font-sub">ИИ</h4>${VOICE_ENGINES.filter(e => e.group === 'ai').map(row).join('')}
         <h4 class="font-sub">Веб-распознавание речи</h4>${VOICE_ENGINES.filter(e => e.group === 'web').map(row).join('')}
         <h4 class="font-sub">Браузер</h4>${VOICE_ENGINES.filter(e => e.group === 'browser').map(row).join('')}
@@ -561,8 +560,6 @@ function renderVoiceSettings(force) {
 function voiceRefreshSettings() {
     renderVoiceSelects();
     renderVoiceSettings(true);
-    if (typeof renderOcrSettings === 'function') renderOcrSettings(true);
-    if (typeof renderOcrSelects === 'function') renderOcrSelects();
 }
 function voiceSetKey(id, value) {
     const keys = voiceKeys(), v = String(value || '').replace(/\s+/g, '');

@@ -92,18 +92,6 @@
         const s = document.getElementById('splash-screen');
         return !!s && getComputedStyle(s).display !== 'none';
     };
-    function receiptPrompt() {
-        showTab('transactions');
-        const o = document.createElement('div');
-        o.className = 'export-sheet-overlay';
-        o.innerHTML = `<div class="export-sheet" role="dialog"><div class="export-sheet-head"><h3>Чек по фото</h3><button type="button" class="export-sheet-close" aria-label="Закрыть"><span class="material-icons">close</span></button></div>
-            <button type="button" class="btn-primary btn-block" data-act="shot"><span class="material-icons">photo_camera</span> Сфотографировать чек</button></div>`;
-        o.addEventListener('click', e => {
-            if (e.target === o || e.target.closest('.export-sheet-close')) o.remove();
-            else if (e.target.closest('[data-act="shot"]')) { o.remove(); const b = document.querySelector('.receipt-cam-btn'); if (b) b.click(); }
-        });
-        document.body.appendChild(o);
-    }
     let waiting = '', waitTimer = null, splashSkipped = false;
     window.mmAction = name => {
         waiting = name || app.takeAction();
@@ -114,8 +102,8 @@
             if (locked()) return; // сначала ПИН-код или отпечаток
             clearInterval(waitTimer); waitTimer = null;
             const what = waiting; waiting = '';
-            if (what === 'receipt') receiptPrompt();
-            else if (!window.mmOpenEntry(what)) showTab('transactions');
+            showTab('transactions');
+            if (what !== 'receipt') window.mmOpenEntry(what);
         }, 700);
     };
 

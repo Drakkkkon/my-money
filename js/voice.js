@@ -391,8 +391,7 @@ function voiceApply(result) {
     if (typeof setFormComment === 'function') setFormComment('tx', p.comment || capitalizeRu(result.text).slice(0, 100));
     voiceShowResult(result);
     const guess = p.type || 'expense';
-    const btn = document.querySelector(guess === 'income' ? '#add-btns .btn-income' : '#add-btns .btn-expense');
-    if (btn) { btn.classList.add('voice-suggest'); setTimeout(() => btn.classList.remove('voice-suggest'), 4000); }
+    if (window.mmEntryType) window.mmEntryType(guess);
 }
 
 function voiceShowResult(result) {
@@ -405,7 +404,7 @@ function voiceShowResult(result) {
         <span class="voice-res-body">
             <span class="voice-res-head"><b data-i18n-skip>${escapeHtml(result.engineName)}</b>${result.ms ? `<span class="voice-res-ms">${voiceFmtSec(result.ms)}</span>` : ''}${p.day ? `<span class="voice-res-ms">${p.day === 1 ? 'вчера' : 'позавчера'}</span>` : ''}</span>
             <input type="text" class="voice-res-text" maxlength="160" value="${escapeHtml(result.text)}" onchange="voiceReparse(this.value)" aria-label="Распознанная фраза — можно исправить" title="Можно исправить: сумма и категория пересчитаются">
-            <small>${p.amount ? 'Сумма: ' + p.amount.toLocaleString('ru-RU') + ' ' + sym + '. ' : 'Сумму не услышал — впишите её. '}${p.category ? 'Категория: ' + escapeHtml(p.category) + '. ' : ''}${p.type ? `Похоже на ${typeName} — нажмите «${p.type === 'income' ? 'Доход' : 'Расход'}».` : 'Доход или расход — нажмите нужную кнопку (обычно это расход).'}</small>
+            <small>${p.amount ? 'Сумма: ' + p.amount.toLocaleString('ru-RU') + ' ' + sym + '. ' : 'Сумму не услышал — впишите её. '}${p.category ? 'Категория: ' + escapeHtml(p.category) + '. ' : ''}Проверьте и нажмите «Записать ${typeName}».</small>
         </span>
         <button type="button" class="voice-res-retry" onclick="toggleVoiceInput()" title="Сказать ещё раз" aria-label="Сказать ещё раз"><span class="material-icons">replay</span></button>`;
 }

@@ -1,4 +1,4 @@
-/* 4.21.0: сводка на главной и запись нижней шторкой (js/home.js) */
+/* 4.21.0: сводка на главной (js/home.js) */
 .mm-glance { display: flex; gap: 14px; align-items: center; margin: 0 0 12px; padding: 14px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--border); }
 html[data-w95="desk95"] .mm-glance { display: none; }
 .mm-ring { position: relative; flex: 0 0 116px; width: 116px; height: 116px; }
@@ -19,26 +19,4 @@ html[data-w95="desk95"] .mm-glance { display: none; }
 .mm-last b.in { color: var(--w95-income, #2e7d32); }
 .mm-last b.out { color: var(--w95-expense, #c62828); }
 
-#mm-backdrop { position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, .45); }
-html.mm-sheet-open #exp-nav, html.mm-sheet-open .fab-sync { visibility: hidden; }
-/* у родителей не должно быть своих слоёв, иначе шторка окажется под затемнением */
-html.mm-sheet-open #transactions, html.mm-sheet-open .main-wrapper { transform: none !important; filter: none !important; backdrop-filter: none !important; animation: none !important; z-index: auto !important; contain: none !important; }
-html body #transactions .forms.mm-sheet { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; z-index: 100001 !important; width: auto !important; max-width: none !important; max-height: 94vh !important; height: auto !important; overflow-y: auto !important; margin: 0 !important; border-radius: 24px 24px 0 0 !important; padding: 10px 12px 14px !important; display: flex !important; flex-direction: column; gap: 10px; background: var(--w95-face, var(--card-bg)) !important; box-shadow: 0 -8px 30px rgba(0, 0, 0, .35); animation: mm-up .22s ease; }
-@keyframes mm-up { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
-#mm-sheet-head { order: -1; display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
-#mm-sheet-head button { width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
-/* порядок: сумма → крупные плитки категорий → клавиатура → «Расход» и «Доход» под большим пальцем */
-html body #transactions .forms.mm-sheet > h3, html body #transactions .forms.mm-sheet > .card-foot, html body #transactions .forms.mm-sheet > .hint, html body #transactions .forms.mm-sheet > .receipt-card { display: none !important; }
-html body #transactions .forms.mm-sheet > .amount-row { order: 1; }
-html body #transactions .forms.mm-sheet > #cat-tiles { order: 2; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow-x: hidden; overflow-y: auto; max-height: 24vh; min-height: 44px; flex: 0 0 auto; }
-html body #transactions .forms.mm-sheet > #cat-tiles .cat-tile { min-width: 0; width: 100%; min-height: 62px; }
-html body #transactions .forms.mm-sheet > #cat-tiles .cat-subtiles { grid-column: 1 / -1; flex-wrap: wrap; border-left: 0; padding-left: 0; }
-html body #transactions .forms.mm-sheet > #cat-tiles .cat-tiles-empty { grid-column: 1 / -1; }
-html body #transactions .forms.mm-sheet > .tx-keypad-box { order: 3; display: block !important; }
-html body #transactions .forms.mm-sheet .tx-keypad button { min-height: 46px; }
-html body #transactions .forms.mm-sheet > .exp-more-btn { order: 4; }
-html body #transactions .forms.mm-sheet > .form-row, html body #transactions .forms.mm-sheet > .autocomplete-wrapper { order: 5; flex: 0 0 auto; }
-html body #transactions .forms.mm-sheet > #tx-actions { order: 8; position: sticky; bottom: -14px; padding: 8px 0 12px; background: inherit; display: flex !important; flex-wrap: wrap; flex: 0 0 auto; }
-html body #transactions .forms.mm-sheet.mm-mode-expense .btn-income, html body #transactions .forms.mm-sheet.mm-mode-income .btn-expense { opacity: .45; }
 .mm-glance { border: 0; box-shadow: none; }
-html body #mm-sheet-head button { background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; }

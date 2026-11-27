@@ -1,10 +1,10 @@
 // --- 4.18.0: «ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ» (с 4.19.0 включены по умолчанию) ---
-// Пункт меню с четырьмя идеями нового интерфейса. С 4.19.0 все они ВКЛЮЧЕНЫ ПО УМОЛЧАНИЮ; каждую можно выключить своим
+// Пункт меню с тремя идеями нового интерфейса. С 4.19.0 все они ВКЛЮЧЕНЫ ПО УМОЛЧАНИЮ; каждую можно выключить своим
 // переключателем — тогда приложение выглядит и работает как раньше (старая система полностью сохранена).
 // (5-я идея «Главный баланс» убрана вместе с блоком «Текущий баланс» в 4.19.0.)
-// Как это устроено: функция = класс на <html> (exp-quick, exp-history, exp-nav, exp-stats, exp-skeleton);
+// Как это устроено: функция = класс на <html> (exp-history, exp-nav, exp-stats, exp-skeleton);
 // все новые правила лежат в css/experimental.css и действуют только при своём классе. Этот файл рисует страницу
-// «Экспериментальные функции», достраивает нужные элементы (свайп записей, нижняя панель, окна калькулятора и банка)
+// «Экспериментальные функции», достраивает нужные элементы (свайп записей, нижняя панель, окно «Ещё»)
 // и подписывается на обновления данных. Настройки хранятся на устройстве (finance_experimental_v2: пока выбор не сделан — всё включено).
 // Подключается после script.js: использует его transactions, manualLimit, getTxDateStr, almatyIsoNow, showTab, MENU_ITEMS и др.
 
@@ -13,20 +13,10 @@
 
     const KEY = 'finance_experimental_v2'; // v2 (4.19.0): по умолчанию всё включено
     const OLD_KEY = 'finance_experimental'; // 4.18.0: оттуда берём только выбранные вкладки нижней панели
-    const DEFAULT_SLOTS = ['transactions', 'statistics', 'wishlist'];
+    const DEFAULT_SLOTS = ['transactions', 'statistics', 'subscriptions'];
 
     // Описание функций: что было и что станет (показывается на странице)
     const FEATURES = [
-        {
-            id: 'quick', icon: 'bolt', title: 'Быстрая запись',
-            sub: 'Расход записывается за два касания: сумма и категория.',
-            was: ['Сверху большая карточка «Чек по фото», затем дата, сумма, валюта, поле категории, плитки всех категорий, ряд значков и маленькие кнопки «Доход» и «Расход».'],
-            now: ['Сумма крупно, сразу под ней цифровая клавиатура.',
-                'Категории — одной лентой, недавно использованные слева (листается вбок).',
-                'Две широкие кнопки внизу: красная «Расход» и зелёная «Доход».',
-                'Дата, валюта и поле категории спрятаны под «Ещё» (при изменении записи открываются сами).',
-                '«Чек по фото» — тонкая строка вместо большой карточки; рядом с клавиатурой значок калькулятора.']
-        },
         {
             id: 'history', icon: 'swipe', title: 'Лёгкая история',
             sub: 'История читается проще, а действия — свайпом.',
@@ -39,8 +29,8 @@
         {
             id: 'nav', icon: 'dock_to_bottom', title: 'Нижняя панель',
             sub: 'Меньше пунктов на виду и большая кнопка «+».',
-            was: ['Десять равнозначных пунктов меню в два ряда.'],
-            now: ['Нижняя панель: две вкладки, круглая кнопка «+», третья вкладка и «Ещё» (там остальные разделы, калькулятор и «Мой банк»).',
+            was: ['Все пункты меню в два ряда.'],
+            now: ['Нижняя панель: две вкладки, круглая кнопка «+», третья вкладка и «Ещё» (там остальные разделы).',
                 'Кнопка «+» открывает «Новую запись» из любого раздела.',
                 'Какие три вкладки вынести на панель — выбираете сами (ниже).',
                 'Работает на телефоне, когда меню внизу; на ПК остаётся меню слева.']
@@ -48,9 +38,9 @@
         {
             id: 'stats', icon: 'donut_large', title: 'Статистика и единый стиль',
             sub: 'Статистика — один главный график; одинаковые отступы во всех темах.',
-            was: ['Статистика — длинный набор карточек: калькулятор, «Мой банк» и восемь графиков подряд. У тем разные отступы и скругления.'],
+            was: ['Статистика — длинный набор графиков подряд. У тем разные отступы и скругления.'],
             now: ['Сверху переключатель периода (7 дн / 30 дн / Месяц / Год / Всё) и главный график — расходы по категориям.',
-                'Калькулятор и «Мой банк» открываются кнопками в окне; остальные графики — под «Ещё графики».',
+                'Остальные графики — под «Ещё графики».',
                 'Единые отступы, скругления и шрифты цифр (цифры одинаковой ширины) в большинстве тем; ретро-темы остаются ретро.']
         }
     ];
@@ -65,6 +55,7 @@
         FEATURES.forEach(f => { on[f.id] = !(s && s.on && s.on[f.id] === false); });
         const src = s || old;
         let slots = Array.isArray(src && src.slots) ? src.slots.slice(0, 3) : [];
+        slots = slots.map((id, i) => ['wall', 'salary', 'prices'].includes(id) ? DEFAULT_SLOTS[i] : id);
         while (slots.length < 3) slots.push(DEFAULT_SLOTS[slots.length]);
         return { on, slots };
     }
@@ -90,72 +81,6 @@
         root.classList.toggle('exp-skeleton', !!state.on.stats);
         root.classList.toggle('exp-any', FEATURES.some(f => state.on[f.id]));
         refreshAll();
-    }
-
-    // ---------- 1. Быстрая запись ----------
-    function injectQuick() {
-        const form = document.querySelector('#transactions .forms');
-        const actions = $('tx-actions');
-        if (!form || !actions) return;
-        if (!$('exp-more-btn')) {
-            const b = document.createElement('button');
-            b.type = 'button'; b.id = 'exp-more-btn'; b.className = 'exp-more-btn';
-            b.innerHTML = '<span>Дата, валюта, категория текстом</span><span class="material-icons">expand_more</span>';
-            b.addEventListener('click', () => toggleMore());
-            actions.insertAdjacentElement('beforebegin', b);
-        }
-        if (!$('exp-calc-btn')) {
-            const c = document.createElement('button');
-            c.type = 'button'; c.id = 'exp-calc-btn'; c.className = 'btn-secondary tx-icon-btn';
-            c.title = 'Калькулятор'; c.setAttribute('aria-label', 'Калькулятор');
-            c.innerHTML = '<span class="material-icons">calculate</span>';
-            c.addEventListener('click', () => openCard('calc'));
-            actions.insertBefore(c, actions.firstChild);
-        }
-    }
-    function toggleMore(force) {
-        const form = document.querySelector('#transactions .forms');
-        if (!form) return;
-        const open = typeof force === 'boolean' ? force : !form.classList.contains('exp-more-open');
-        form.classList.toggle('exp-more-open', open);
-        const b = $('exp-more-btn');
-        if (b) b.classList.toggle('is-open', open);
-    }
-    // недавно использованные категории — слева
-    let sortingTiles = false;
-    function sortTiles() {
-        const box = $('cat-tiles');
-        if (!box || sortingTiles || !state.on.quick) return;
-        const tiles = [...box.children].filter(el => el.classList && el.classList.contains('cat-tile'));
-        if (tiles.length < 2) return;
-        const last = {};
-        try {
-            transactions.forEach(t => {
-                const top = String(t.category || '').split(':')[0].trim().toLowerCase();
-                const d = String(t.date || '');
-                if (top && (!last[top] || d > last[top])) last[top] = d;
-            });
-        } catch (e) {}
-        const key = el => last[String(el.dataset.cat || '').split(':')[0].trim().toLowerCase()] || '';
-        const sorted = tiles.slice().sort((a, b) => key(b).localeCompare(key(a)));
-        if (sorted.every((el, i) => el === tiles[i])) return;
-        sortingTiles = true;
-        // опорная точка — первый узел после плиток (подкатегории раскрытого раздела остаются в конце)
-        const ref = tiles[tiles.length - 1].nextSibling;
-        sorted.forEach(el => box.insertBefore(el, ref));
-        sortingTiles = false;
-    }
-    // «Изменить запись» открывает скрытые поля
-    function hookEdit() {
-        const orig = window.editTx;
-        if (typeof orig !== 'function' || orig._exp) return;
-        const wrapped = function () {
-            const r = orig.apply(this, arguments);
-            if (state.on.quick) toggleMore(true);
-            return r;
-        };
-        wrapped._exp = true;
-        window.editTx = wrapped;
     }
 
     // ---------- 2. История: свайп, поиск, фильтры ----------
@@ -264,8 +189,6 @@
                 const id = txIdOf(it, 'editTx');
                 if (id && typeof editTx === 'function') {
                     editTx(id);
-                    const form = document.querySelector('#transactions .forms');
-                    if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             }
         };
@@ -319,14 +242,7 @@
             if (h > 0) root.style.setProperty('--mobile-nav-h', h + 'px');
         });
     }
-    function quickAdd() {
-        if (window.mmOpenEntry && window.mmOpenEntry()) return; // 4.21.0: шторка (js/home.js)
-        go('transactions');
-        const mw = document.querySelector('.main-wrapper');
-        if (mw) mw.scrollTop = 0;
-        const am = $('amount');
-        if (am && !state.on.quick) { try { am.focus(); } catch (e) {} }
-    }
+    function quickAdd() { window.mmOpenEntry(); }
     // «Ещё»: остальные разделы, калькулятор, «Мой банк»
     function openSheet() {
         let sheet = $('exp-sheet');
@@ -341,54 +257,14 @@
                 if (!b) return;
                 closeSheet();
                 if (b.dataset.go) go(b.dataset.go);
-                else if (b.dataset.card) openCard(b.dataset.card);
             });
         }
         const onBar = state.slots;
         const items = visibleMenuIds().filter(id => !onBar.includes(id));
-        sheet.querySelector('.exp-grid').innerHTML = items.map(navBtn).join('') +
-            '<button type="button" class="exp-nav-btn" data-card="calc"><span class="material-icons">calculate</span><span>Калькулятор</span></button>' +
-            '<button type="button" class="exp-nav-btn" data-card="bank"><span class="material-icons">account_balance</span><span>Мой банк</span></button>';
+        sheet.querySelector('.exp-grid').innerHTML = items.map(navBtn).join('');
         sheet.classList.add('open');
     }
     function closeSheet() { const s = $('exp-sheet'); if (s) s.classList.remove('open'); }
-
-    // Окно с карточкой из раздела «Статистика» (калькулятор, «Мой банк»): карточка переносится в окно и возвращается назад
-    let movedCards = [];
-    function openCard(kind) {
-        const sels = kind === 'bank' ? ['.bank-card'] : ['.calc-card', '.calc-tape-card'];
-        const title = kind === 'bank' ? 'Мой банк' : 'Калькулятор';
-        let modal = $('exp-modal');
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'exp-modal'; modal.className = 'exp-overlay';
-            modal.innerHTML = '<div class="exp-panel exp-panel-card" role="dialog"><div class="exp-modal-head"><h3></h3>' +
-                '<button type="button" class="exp-modal-x" aria-label="Закрыть"><span class="material-icons">close</span></button></div><div class="exp-modal-body"></div></div>';
-            document.body.appendChild(modal);
-            modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.exp-modal-x')) closeCard(); });
-            document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeCard(); });
-        }
-        closeCard();
-        const body = modal.querySelector('.exp-modal-body');
-        sels.forEach(sel => {
-            const card = document.querySelector('#statistics > ' + sel) || document.querySelector(sel);
-            if (!card || modal.contains(card)) return;
-            const ph = document.createComment('exp-' + sel);
-            card.parentNode.insertBefore(ph, card);
-            movedCards.push({ card, ph });
-            body.appendChild(card);
-        });
-        if (!movedCards.length) return;
-        modal.querySelector('h3').textContent = title;
-        modal.classList.add('open');
-        if (kind === 'bank' && typeof renderBank === 'function') { try { renderBank(); } catch (e) {} }
-    }
-    function closeCard() {
-        const modal = $('exp-modal');
-        movedCards.forEach(({ card, ph }) => { if (ph.parentNode) ph.parentNode.replaceChild(card, ph); });
-        movedCards = [];
-        if (modal) modal.classList.remove('open');
-    }
 
     // ---------- 4. Статистика: период, главный график ----------
     function injectStats() {
@@ -406,14 +282,11 @@
             bar.id = 'exp-period'; bar.className = 'exp-period';
             bar.innerHTML = '<div class="exp-chips" role="group" aria-label="Период">' +
                 [['7', '7 дн'], ['30', '30 дн'], ['month', 'Месяц'], ['year', 'Год'], ['all', 'Всё']]
-                    .map(([v, l]) => `<button type="button" data-p="${v}">${l}</button>`).join('') + '</div>' +
-                '<div class="exp-period-tools"><button type="button" data-card="calc"><span class="material-icons">calculate</span>Калькулятор</button>' +
-                '<button type="button" data-card="bank"><span class="material-icons">account_balance</span>Мой банк</button></div>';
+                    .map(([v, l]) => `<button type="button" data-p="${v}">${l}</button>`).join('') + '</div>';
             tab.insertBefore(bar, tab.firstChild);
             bar.addEventListener('click', e => {
                 const b = e.target.closest('button');
                 if (!b) return;
-                if (b.dataset.card) { openCard(b.dataset.card); return; }
                 const sel = $('stats-period');
                 if (sel && b.dataset.p) { sel.value = b.dataset.p; if (typeof renderStatistics === 'function') renderStatistics(); syncPeriod(); }
             });
@@ -491,7 +364,6 @@
 
     // ---------- Общее обновление ----------
     function refreshAll() {
-        sortTiles();
         syncNav();
         syncPeriod();
         if (state.on.nav) measureNav();
@@ -499,8 +371,7 @@
     }
 
     function init() {
-        injectQuick(); injectHistory(); injectStats(); buildNav();
-        hookEdit();
+        injectHistory(); injectStats(); buildNav();
         renderPage(); bindPage();
         // подписка на обновления данных
         const upd = window.updateUI;
@@ -513,9 +384,6 @@
             wrapped._exp = true;
             window.updateUI = wrapped;
         }
-        // плитки категорий перерисовываются часто — держим порядок «недавние слева»
-        const tiles = $('cat-tiles');
-        if (tiles) new MutationObserver(() => sortTiles()).observe(tiles, { childList: true });
         // смена раздела: подсветка нижней панели (data-tab на <html> ставит js/pages.js)
         new MutationObserver(syncNav).observe(root, { attributes: true, attributeFilter: ['data-tab'] });
         window.addEventListener('resize', measureNav);
@@ -523,7 +391,6 @@
         setTimeout(refreshAll, 800);
     }
 
-    window.expOpenCard = openCard;
     window.expState = () => JSON.parse(JSON.stringify(state));
     window.expRenderPage = renderPage;
 

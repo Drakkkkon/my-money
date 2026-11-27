@@ -50,8 +50,8 @@
         // «Шрифты» и «Иконка приложения» — внутри «Тем оформления»; «Блок „Текущий баланс“» убран; новый «Экран приветствия»
         { name: 'Записи', keys: ['categories-card'] },
         { name: 'Оформление и вид', keys: ['palette', 'theme-card', 'home-card', 'desk-wall-card', 'welcome-card', 'layout-settings-card', 'menu_open'] },
-        { name: 'Ввод, звук и уведомления', keys: ['ocr-card', 'voice-card', 'volume_up', 'notify-card'] },
-        { name: 'Приложение', keys: ['lang-card', 'apk-card', 'history'] },
+        { name: 'Ввод, звук и уведомления', keys: ['voice-card', 'volume_up', 'notify-card'] },
+        { name: 'Приложение', keys: ['apk-card', 'history'] },
         { name: 'Администратор', keys: ['admin-card', 'activity-card'] }
     ];
 
@@ -123,7 +123,6 @@
                 return tt({ standard: 'Как было', simple: 'Приветствие и картинка', off: 'Без экрана' }[uiPrefs.welcome.mode] || '');
             }
             if (info.icon === 'speed') { const v = Number(val('manual-limit')); return v > 0 ? Math.round(v).toLocaleString('ru-RU') + ' ₸' : tt('Не установлен'); }
-            if (card.id === 'lang-card') { const on = card.querySelector('.lang-opt.is-on'); return on ? on.textContent.replace(/\s+/g, ' ').trim() : ''; }
         } catch (e) {}
         return '';
     }
@@ -282,47 +281,6 @@
         if (mw) mw.scrollTop = 0;
     }
 
-    // ---------- «На стену»: компактный или оригинальный блок ----------
-    function closePinMenu() {
-        const m = document.getElementById('pg-pin-menu');
-        if (m) m.remove();
-        document.removeEventListener('pointerdown', pinMenuOutside, true);
-        document.removeEventListener('keydown', pinMenuEsc, true);
-    }
-    function pinMenuOutside(e) { if (!e.target.closest('#pg-pin-menu') && !e.target.closest('.foot-pin')) closePinMenu(); }
-    function pinMenuEsc(e) { if (e.key === 'Escape') closePinMenu(); }
-
-    function openPinMenu(card, btn) {
-        if (!card || !card.id) return;
-        const was = document.getElementById('pg-pin-menu');
-        closePinMenu();
-        if (was) return;
-        const item = (v, ico, name, dim) => `<button type="button" class="size-opt pg-pin-opt" role="menuitem" data-v="${v}"><span class="material-icons pg-pin-ico" aria-hidden="true">${ico}</span>` +
-            `<span class="size-opt-name">${esc(tt(name))}</span><span class="size-opt-dim">${esc(tt(dim))}</span></button>`;
-        const m = document.createElement('div');
-        m.id = 'pg-pin-menu';
-        m.className = 'card-size-menu pg-pin-menu';
-        m.setAttribute('role', 'menu');
-        m.dataset.for = card.id;
-        m.innerHTML = item('c', 'crop_portrait', 'Компактный блок', 'узкий') + item('o', 'view_agenda', 'Оригинальный блок', 'как раньше');
-        document.body.appendChild(m);
-        const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-        m.style.left = Math.max(6, Math.min(window.innerWidth - mw - 6, r.right - mw)) + 'px';
-        m.style.top = (r.bottom + mh + 8 > window.innerHeight ? Math.max(6, r.top - mh - 4) : r.bottom + 4) + 'px';
-        m.addEventListener('click', (ev) => {
-            const o = ev.target.closest('.pg-pin-opt');
-            if (!o) return;
-            const id = m.dataset.for;
-            closePinMenu();
-            const c = document.getElementById(id);
-            if (c && typeof pinCardToWall === 'function') pinCardToWall(c, o.dataset.v === 'c');
-            setTimeout(() => renderAll(), 30);
-        });
-        document.addEventListener('pointerdown', pinMenuOutside, true);
-        document.addEventListener('keydown', pinMenuEsc, true);
-        sound('open');
-    }
-
     // ---------- блоки как страницы главного меню ----------
     let pendingSolo = null; // { tab, card } — блок, который сейчас открывают из меню
 
@@ -383,11 +341,6 @@
         }
     };
 
-    // Кнопка «На стену» внизу блока или страницы (js/layout.js → enhanceCards): спрашиваем, каким блоком положить на стену
-    window.openFootPin = function (btn) {
-        const card = btn && btn.closest('.card');
-        if (card) openPinMenu(card, btn);
-    };
 
     // нажатия в списке, на вкладках и «Назад»
     document.addEventListener('click', (e) => {
