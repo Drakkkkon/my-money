@@ -1,3 +1,13 @@
+My Money v4.20.0 «Экстра» — сайт и приложение Android
+
+Что нового в 4.20.0:
+1) Приложение Android (папка android-app, пакет kz.drakkkkon.mymoney, Android 10+): открывает https://drakkkkon.github.io/my-money/ ,
+   поэтому правки сайта появляются в нём сами. Новый APK нужен только при изменениях в android-app.
+2) Системные уведомления по расписанию (AlarmManager): js/apk.js передаёт план, приходят и при закрытом приложении.
+3) Обновление APK: описание версии — maymani/updates/money.json, файл — ветка archives репозитория maymani, папка money/.
+   Проверяются адрес, SHA-256 и подпись. Сборка: android-app/build.sh. Ключ подписи в репозитории НЕ хранится.
+4) Файлы сайта: js/apk.js (новый), js/notify.js, js/pages.js, js/help.js, js/admin.js, js/i18n словари, index.html, sw.js (my-money-v39).
+
 My Money v4.19.0 «Экстра» — сайт
 
 Что нового в 4.19.0 (правки к 4.18.0):

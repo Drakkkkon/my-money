@@ -31,14 +31,16 @@ function almatyHour() {
 
 // ---------- Показ уведомления ----------
 function notifySupported() {
-    return 'Notification' in window;
+    return !!window.MMApp || 'Notification' in window;
 }
 
 function notifyPermission() {
+    if (window.MMApp) return window.MMApp.notifyAllowed() ? 'granted' : 'default'; // приложение Android
     return notifySupported() ? Notification.permission : 'unsupported';
 }
 
 async function requestNotifyPermission() {
+    if (window.MMApp) { window.MMApp.notifyAsk(); return; }
     if (!notifySupported()) { alert('Этот браузер не умеет показывать уведомления. На iPhone добавьте сайт на экран «Домой» (iOS 16.4+) и откройте оттуда.'); return; }
     try {
         const p = await Notification.requestPermission();
@@ -54,7 +56,9 @@ async function showNotice(title, body, tag) {
     try { localStorage.setItem(NOTIFY_LOG_KEY, JSON.stringify(log.slice(0, 30))); } catch (e) {}
     renderNotifyLog();
     let shown = false;
-    if (notifyPermission() === 'granted') {
+    if (window.MMApp) {
+        if (notifyPermission() === 'granted') window.MMApp.notify('mymoney-' + (tag || Date.now()), title, body);
+    } else if (notifyPermission() === 'granted') {
         const opts = { body, tag: 'mymoney-' + (tag || Date.now()), icon: 'images/icon-192.png', badge: 'images/icon-192.png', lang: 'ru', renotify: true };
         try {
             const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -391,7 +395,7 @@ async function renderNotifySettings() {
             <button type="button" class="btn-secondary" onclick="exportTodayNow()"><span class="material-icons">download</span> Выгрузить за сегодня</button>
             <button type="button" class="btn-secondary" onclick="showNotice('Проверка', 'Уведомления My Money работают.', 'test')"><span class="material-icons">notification_add</span> Проверить</button>
         </div>
-        <p class="hint">Сайт не может «разбудить» телефон без своего сервера: уведомления приходят, пока приложение открыто или свёрнуто и телефон его не закрыл. Пропущенные напоминания покажутся при следующем открытии. Чтобы срабатывало надёжнее, установите приложение на главный экран и не закрывайте его смахиванием.</p>
+        <p class="hint">${window.MMApp ? 'В приложении напоминания приходят, даже когда оно закрыто. Если опаздывают, отключите для My Money экономию батареи в настройках телефона. После «Остановить принудительно» откройте приложение ещё раз.' : 'Сайт не может «разбудить» телефон без своего сервера: уведомления приходят, пока приложение открыто или свёрнуто и телефон его не закрыл. Пропущенные напоминания покажутся при следующем открытии. Чтобы срабатывало надёжнее, установите приложение на главный экран и не закрывайте его смахиванием.'}</p>
         <h4 class="notify-sub">Последние уведомления</h4>
         <div class="notify-log" id="notify-log"></div>`;
     renderNotifyLog();

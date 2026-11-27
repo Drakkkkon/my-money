@@ -776,6 +776,11 @@
                         <button type="button" class="btn-secondary btn-block" onclick="resetMenu()"><span class="material-icons">restart_alt</span> Вернуть стандартное меню</button>
                     </div>
 
+                    <div class="card apk-card" id="apk-card">
+                        <h3><span class="material-icons">android</span> Приложение Android</h3>
+                        <div id="apk-settings"></div>
+                    </div>
+
                     <div class="card changelog-card">
                         <h3><span class="material-icons">history</span> История версий</h3>
                         <div class="app-version-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;">
@@ -784,7 +789,15 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.19.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.20.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Приложение для Android (APK, Android 10+): тот же My Money, открывается без интернета после первого запуска.</li>
+                                    <li>Системные уведомления по расписанию — подписки, «Доброе утро» и напоминание о выгрузке приходят и при закрытом приложении.</li>
+                                    <li>Обновление APK прямо из приложения (из облака GitHub); Excel и PDF сохраняются в «Загрузки». Новое: Настройки → «Приложение Android».</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.19.0 «Экстра»</h4>
                                 <ul>
                                     <li>Блок «Текущий баланс» убран полностью: из шапки и со «Стены». Вместе с ним в шапке больше нет даты, времени, погоды, курсов валют и котировки акции; погода и котировки остались на экране приветствия, курсы по-прежнему работают в конвертере валют. У котировок убрана кнопка «показывать в блоке баланса».</li>
                                     <li>«Экспериментальные функции» включены по умолчанию: быстрая запись, лёгкая история (свайп, поиск, фильтры), нижняя панель с кнопкой «+» и статистика с одним главным графиком. Каждую можно выключить на странице функций — вид станет прежним. Идея «Главный баланс» ушла вместе с блоком, поэтому функций теперь четыре.</li>
@@ -1227,5 +1240,7 @@
     <script src="js/desk95-tools.js"></script>
     <!-- 4.8.0: тема «Android» — волна-отклик при нажатии (работает только при html[data-w95="android"]) -->
     <script src="js/android.js"></script>
+    <!-- 4.20.0: приложение Android (APK): уведомления, обновление, сохранение файлов -->
+    <script src="js/apk.js"></script>
 </body>
 </html>

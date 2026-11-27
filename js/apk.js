@@ -1,0 +1,155 @@
+// --- 4.20.0: ПРИЛОЖЕНИЕ ANDROID (APK, исходники — папка android-app) ---
+// Внутри приложения есть window.MMApp: системные уведомления по расписанию (приходят и при закрытом приложении),
+// сохранение файлов в «Загрузки», обновление APK из облака (GitHub). В браузере — только ссылка на скачивание APK.
+(function () {
+    const app = window.MMApp || null;
+    const INFO_URL = 'https://drakkkkon.github.io/maymani/updates/money.json';
+    const HUB_URL = 'https://drakkkkon.github.io/maymani/money.html';
+    const tr = s => (typeof window.t === 'function' ? window.t(s) : s);
+    const box = () => document.getElementById('apk-settings');
+
+    function renderBrowser() {
+        const el = box();
+        if (!el) return;
+        el.innerHTML = `
+            <p class="hint">Приложение для Android 10 и новее: уведомления приходят, даже когда оно закрыто, обновления ставятся прямо из приложения.</p>
+            <a class="btn-primary btn-block" id="apk-download" href="${HUB_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block;"><span class="material-icons">download</span> Скачать приложение (APK)</a>
+            <p class="hint">Данные из браузера в приложение сами не переходят: войдите в обоих в «Аккаунт My Money» или перенесите резервную копию.</p>`;
+        fetch(INFO_URL, { cache: 'no-store' }).then(r => r.json()).then(i => {
+            const a = document.getElementById('apk-download');
+            if (a && /^https:\/\/raw\.githubusercontent\.com\/Drakkkkon\/maymani\//.test(i.url)) a.href = i.url;
+        }).catch(() => {});
+    }
+
+    if (!app) {
+        window.addEventListener('DOMContentLoaded', renderBrowser);
+        return;
+    }
+
+    // ---------- Файлы: ссылки «скачать» (blob:, data:) внутри приложения сохраняются в «Загрузки» ----------
+    const nativeClick = HTMLAnchorElement.prototype.click;
+    function saveAnchor(a) {
+        if (!a.hasAttribute('download') || !/^(blob|data):/.test(a.href)) return false;
+        const name = a.download || 'my_money_file';
+        fetch(a.href).then(r => r.blob()).then(async b => {
+            if (!window.MoneyNative.saveFile(await blobToBase64(b), name, b.type)) alert('Не удалось сохранить файл.');
+        }).catch(() => alert('Не удалось сохранить файл.'));
+        return true;
+    }
+    HTMLAnchorElement.prototype.click = function () { if (!saveAnchor(this)) nativeClick.call(this); };
+    document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[download]');
+        if (a && saveAnchor(a)) e.preventDefault();
+    }, true);
+
+    // ---------- Расписание уведомлений ----------
+    // Что уже показал будильник, пока приложение было закрыто, повторно не показываем
+    function takeDelivered() {
+        try {
+            const done = JSON.parse(app.delivered() || '{}');
+            const fired = readFired();
+            Object.keys(done).forEach(k => { if (!k.startsWith('remind-export:') && !fired[k]) markFired(k); });
+        } catch (e) { console.warn('Уведомления приложения', e); }
+    }
+
+    function buildPlan(now = Date.now()) {
+        const plan = [];
+        const fired = readFired();
+        const add = (at, key, tag, title, body) => {
+            if (at > now && !fired[key]) plan.push({ at, key, tag: 'mymoney-' + tag, title, body });
+        };
+        // подписки: ближайшие два списания
+        subscriptions.forEach(sub => {
+            if (!sub || !sub.id) return;
+            let charge = nextSubCharge(sub, now);
+            for (let n = 0; n < 2 && charge; n++) {
+                const ms = almatyMs(charge);
+                if (!subPaidRecently(sub, charge)) {
+                    const date = `${charge.slice(8, 10)}.${charge.slice(5, 7)}`;
+                    NOTIFY_OFFSETS.filter(o => subReminders(sub).includes(o.id)).forEach(o => {
+                        add(ms - o.ms, `sub:${sub.id}:${charge}:${o.id}`, 'sub-' + sub.id, `Подписка «${sub.name}»`,
+                            `Списание ${date} в ${subTime(sub)}: ${fmtTenge(sub.amount)}. Не забудьте пополнить счёт.`);
+                    });
+                }
+                charge = nextSubCharge(sub, ms + 7 * 3600000);
+            }
+        });
+        // доброе утро — на месяц вперёд (текст берётся на момент последнего открытия приложения)
+        if (uiPrefs.notify.morning) {
+            const title = 'Доброе утро' + (profileName ? ', ' + profileName : '') + '!';
+            const body = morningText();
+            for (let i = 0; i < 31; i++) {
+                const day = almatyIsoNow(i).slice(0, 10);
+                add(almatyMs(`${day}T0${MORNING_HOUR}:00`), 'morning:' + day, 'morning', title, body);
+            }
+        }
+        // 23:00: файлы создаёт сам сайт, поэтому напоминаем открыть приложение
+        const today = almatyIsoNow().slice(0, 10);
+        if (uiPrefs.notify.daily && !fired['export:' + today] && transactions.some(t => getTxDateStr(t.date) === today)) {
+            add(almatyMs(`${today}T${DAILY_EXPORT_HOUR}:00`), 'remind-export:' + today, 'export',
+                'Выгрузка за день', 'Нажмите: приложение откроется и сохранит Excel и PDF в «Загрузки».');
+        }
+        return plan.sort((a, b) => a.at - b.at).slice(0, 100);
+    }
+
+    let lastPlan = '';
+    function syncPlan() {
+        try {
+            const json = JSON.stringify(buildPlan());
+            if (json !== lastPlan) { app.plan(json); lastPlan = json; }
+        } catch (e) { console.warn('Расписание уведомлений', e); }
+    }
+    window.mmBuildPlan = buildPlan;
+
+    // ---------- Цвет строки состояния под тему ----------
+    let lastColor = '';
+    function syncBars() {
+        const m = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
+        if (!m || (m.length > 3 && Number(m[3]) === 0)) return;
+        const hex = '#' + m.slice(0, 3).map(x => Math.round(Number(x)).toString(16).padStart(2, '0')).join('');
+        if (hex !== lastColor) { lastColor = hex; app.bars(hex); }
+    }
+
+    // ---------- Настройки → «Приложение Android» ----------
+    function renderApp() {
+        const el = box();
+        if (!el) return;
+        let st = {};
+        try { st = JSON.parse(app.updateStatus()); } catch (e) {}
+        const allowed = app.notifyAllowed();
+        el.innerHTML = `
+            <p>Версия приложения: <b>${escapeHtml(st.installed || '—')}</b></p>
+            ${st.text ? `<p class="hint">${escapeHtml(tr(st.text))}</p>` : ''}
+            ${st.available ? `<button type="button" class="btn-primary btn-block" id="apk-install"><span class="material-icons">system_update</span> Установить обновление ${escapeHtml(st.available)}</button>` : ''}
+            <button type="button" class="btn-secondary btn-block" id="apk-check"><span class="material-icons">cloud_download</span> Проверить обновление</button>
+            <p class="notify-perm is-${allowed ? 'granted' : 'default'}"><span class="material-icons">${allowed ? 'notifications_active' : 'notifications_off'}</span> ${allowed ? 'Уведомления разрешены' : 'Уведомления ещё не разрешены'}</p>
+            <button type="button" class="btn-secondary btn-block" id="apk-notify"><span class="material-icons">settings</span> Настройки уведомлений телефона</button>`;
+        const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+        on('apk-install', () => app.updateInstall());
+        on('apk-check', () => { showToast('Проверяю обновление…'); app.updateCheck(); });
+        on('apk-notify', () => app.notifySettings());
+    }
+
+    // ---------- Вызовы из Android ----------
+    window.mmUpdate = renderApp;
+    window.mmPermission = () => { renderApp(); renderNotifySettings(); lastPlan = ''; syncPlan(); };
+    window.mmResume = () => { takeDelivered(); renderApp(); renderNotifySettings(); };
+    window.mmPause = syncPlan;
+    // кнопка «Назад»: сначала закрываем открытое окно
+    window.mmBack = () => {
+        const all = [...document.querySelectorAll('.export-sheet-overlay')].filter(o => o.offsetParent !== null || getComputedStyle(o).display !== 'none');
+        const top = all[all.length - 1];
+        if (!top) return false;
+        const close = top.querySelector('.export-sheet-close, [data-act="close"]');
+        if (close) close.click(); else top.remove();
+        return true;
+    };
+
+    takeDelivered();
+    window.addEventListener('DOMContentLoaded', () => {
+        renderApp();
+        setTimeout(() => { syncPlan(); syncBars(); }, 4000);
+        setInterval(syncPlan, 20000);
+        setInterval(syncBars, 2000);
+    });
+})();
