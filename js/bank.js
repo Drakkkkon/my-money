@@ -15,8 +15,8 @@ const BANKS = [
     { id: 'bcc', name: 'Банк ЦентрКредит', hint: 'BCC.kz → карта → «Выписка» → PDF.' },
     { id: 'other', name: 'Другой банк', hint: 'В приложении банка найдите «Выписка» и сохраните её в PDF.' }
 ];
-const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const PDFJS_URL = 'vendor/pdf.min.js';
+const PDFJS_WORKER = 'vendor/pdf.worker.min.js';
 
 let bankOps = []; // операции из последней загруженной выписки (до переноса в «Записи»)
 

@@ -1,4 +1,13 @@
-My Money v4.20.0 «Экстра» — сайт и приложение Android
+My Money v4.21.0 «Экстра» — сайт и приложение Android
+
+Что нового в 4.21.0:
+1) vendor/ — значки, шрифты и библиотеки лежат в сайте (лицензии: vendor/README.txt); sw.js (my-money-v40) кладёт их в кэш.
+   Распознавание фото и голоса на устройстве (Tesseract, модели) и облако по-прежнему требуют интернет.
+2) Приложение: вход через Google — applogin.html в браузере и возврат по ссылке mymoney://google-login (проверяется state);
+   отпечаток — BiometricPrompt; голос — SpeechRecognizer под интерфейсом SpeechRecognition (js/apk.js).
+3) js/home.js + css/home.css — сводка и запись шторкой; js/themes.js — тема calm (как в телефоне).
+4) Android: ярлыки, виджет MoneyWidget, кнопка в уведомлении, заставка, вибрация. versionCode 42100.
+
 
 Что нового в 4.20.0:
 1) Приложение Android (папка android-app, пакет kz.drakkkkon.mymoney, Android 10+): открывает https://drakkkkon.github.io/my-money/ ,

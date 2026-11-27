@@ -26,6 +26,99 @@
         return;
     }
 
+    // ---------- Вход через Google: в браузере, токен возвращается в приложение ----------
+    window.mmGoogleStart = () => {
+        const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('finance_g_state', JSON.stringify({ state, at: Date.now() }));
+        app.openLogin(state, cloudUser ? cloudUser.email : '');
+    };
+    window.mmGoogleToken = (token, expires, state) => {
+        let want = null;
+        try { want = JSON.parse(localStorage.getItem('finance_g_state') || 'null'); } catch (e) {}
+        // принимаем только ответ на вход, который сами начали не больше 10 минут назад
+        if (!want || !token || want.state !== state || Date.now() - want.at > 600000) return;
+        localStorage.removeItem('finance_g_state');
+        storeToken(token, expires);
+        fetchGoogleProfile()
+            .then(() => { renderCloudUi(); return runCloudSync({ manual: true }); })
+            .catch(e => { console.warn(e); alert(describeAuthError(e)); });
+    };
+
+    // ---------- Отпечаток ----------
+    let bioDone = null;
+    window.mmBioAsk = title => new Promise(resolve => {
+        if (bioDone) bioDone(false);
+        bioDone = resolve;
+        app.bioAuth(title);
+    });
+    window.mmBio = ok => { const f = bioDone; bioDone = null; if (f) f(!!ok); };
+
+    // ---------- Голос «средствами браузера»: распознавание Android под тем же интерфейсом ----------
+    let rec = null;
+    class AppRecognition {
+        constructor() { this.lang = 'ru-RU'; }
+        start() { rec = this; app.speechStart(this.lang); }
+        stop() { app.speechStop(); }
+        abort() { app.speechCancel(); if (rec === this) { rec = null; this.onerror && this.onerror({ error: 'aborted' }); this.onend && this.onend(); } }
+    }
+    if (app.speechAvailable()) window.SpeechRecognition = AppRecognition;
+    window.mmSpeech = (type, text) => {
+        const r = rec;
+        if (!r) return;
+        if (type === 'partial' || type === 'final') {
+            const result = [{ transcript: text }];
+            result.isFinal = type === 'final';
+            r.onresult && r.onresult({ resultIndex: 0, results: [result] });
+        }
+        if (type === 'error') r.onerror && r.onerror({ error: text });
+        if (type === 'final' || type === 'error') { rec = null; r.onend && r.onend(); }
+    };
+
+    // ---------- Виджет на рабочем столе ----------
+    let lastWidget = '';
+    function syncWidget() {
+        if (typeof window.mmSpentToday !== 'function') return;
+        const hide = localStorage.getItem('finance_widget_sums') ? localStorage.getItem('finance_widget_sums') === '0' : !!localStorage.getItem('finance_pin');
+        const json = JSON.stringify({ day: almatyIsoNow().slice(0, 10), limit: manualLimit > 0 ? manualLimit : 0, spent: window.mmSpentToday(), hide });
+        if (json !== lastWidget) { app.widget(json); lastWidget = json; }
+    }
+
+    // ---------- Действия из ярлыков, виджета и уведомлений ----------
+    const locked = () => {
+        const pin = document.getElementById('pin-screen');
+        return !!localStorage.getItem('finance_pin') && (!pinUnlocked || (pin && pin.style.display !== 'none'));
+    };
+    const splashShown = () => {
+        const s = document.getElementById('splash-screen');
+        return !!s && getComputedStyle(s).display !== 'none';
+    };
+    function receiptPrompt() {
+        showTab('transactions');
+        const o = document.createElement('div');
+        o.className = 'export-sheet-overlay';
+        o.innerHTML = `<div class="export-sheet" role="dialog"><div class="export-sheet-head"><h3>Чек по фото</h3><button type="button" class="export-sheet-close" aria-label="Закрыть"><span class="material-icons">close</span></button></div>
+            <button type="button" class="btn-primary btn-block" data-act="shot"><span class="material-icons">photo_camera</span> Сфотографировать чек</button></div>`;
+        o.addEventListener('click', e => {
+            if (e.target === o || e.target.closest('.export-sheet-close')) o.remove();
+            else if (e.target.closest('[data-act="shot"]')) { o.remove(); const b = document.querySelector('.receipt-cam-btn'); if (b) b.click(); }
+        });
+        document.body.appendChild(o);
+    }
+    let waiting = '', waitTimer = null, splashSkipped = false;
+    window.mmAction = name => {
+        waiting = name || app.takeAction();
+        if (!waiting || waitTimer) return;
+        splashSkipped = false;
+        waitTimer = setInterval(() => {
+            if (splashShown()) { if (!splashSkipped) { splashSkipped = true; proceedFromSplash(); } return; }
+            if (locked()) return; // сначала ПИН-код или отпечаток
+            clearInterval(waitTimer); waitTimer = null;
+            const what = waiting; waiting = '';
+            if (what === 'receipt') receiptPrompt();
+            else if (!window.mmOpenEntry(what)) showTab('transactions');
+        }, 700);
+    };
+
     // ---------- Файлы: ссылки «скачать» (blob:, data:) внутри приложения сохраняются в «Загрузки» ----------
     const nativeClick = HTMLAnchorElement.prototype.click;
     function saveAnchor(a) {
@@ -123,7 +216,10 @@
             ${st.available ? `<button type="button" class="btn-primary btn-block" id="apk-install"><span class="material-icons">system_update</span> Установить обновление ${escapeHtml(st.available)}</button>` : ''}
             <button type="button" class="btn-secondary btn-block" id="apk-check"><span class="material-icons">cloud_download</span> Проверить обновление</button>
             <p class="notify-perm is-${allowed ? 'granted' : 'default'}"><span class="material-icons">${allowed ? 'notifications_active' : 'notifications_off'}</span> ${allowed ? 'Уведомления разрешены' : 'Уведомления ещё не разрешены'}</p>
-            <button type="button" class="btn-secondary btn-block" id="apk-notify"><span class="material-icons">settings</span> Настройки уведомлений телефона</button>`;
+            <button type="button" class="btn-secondary btn-block" id="apk-notify"><span class="material-icons">settings</span> Настройки уведомлений телефона</button>
+            <label class="sw-row"><span>Показывать суммы на виджете рабочего стола</span><input type="checkbox" class="ios-switch" id="apk-widget-sums" ${(localStorage.getItem('finance_widget_sums') ? localStorage.getItem('finance_widget_sums') === '1' : !localStorage.getItem('finance_pin')) ? 'checked' : ''}></label>`;
+        const sums = document.getElementById('apk-widget-sums');
+        if (sums) sums.onchange = () => { localStorage.setItem('finance_widget_sums', sums.checked ? '1' : '0'); syncWidget(); };
         const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
         on('apk-install', () => app.updateInstall());
         on('apk-check', () => { showToast('Проверяю обновление…'); app.updateCheck(); });
@@ -134,12 +230,12 @@
     window.mmUpdate = renderApp;
     window.mmPermission = () => { renderApp(); renderNotifySettings(); lastPlan = ''; syncPlan(); };
     window.mmResume = () => { takeDelivered(); renderApp(); renderNotifySettings(); };
-    window.mmPause = syncPlan;
+    window.mmPause = () => { syncPlan(); syncWidget(); };
     // кнопка «Назад»: сначала закрываем открытое окно
     window.mmBack = () => {
         const all = [...document.querySelectorAll('.export-sheet-overlay')].filter(o => o.offsetParent !== null || getComputedStyle(o).display !== 'none');
         const top = all[all.length - 1];
-        if (!top) return false;
+        if (!top) return !!(window.mmCloseEntry && window.mmCloseEntry());
         const close = top.querySelector('.export-sheet-close, [data-act="close"]');
         if (close) close.click(); else top.remove();
         return true;
@@ -148,6 +244,8 @@
     takeDelivered();
     window.addEventListener('DOMContentLoaded', () => {
         renderApp();
+        setTimeout(() => window.mmAction(), 1200);
+        setInterval(syncWidget, 3000);
         setTimeout(() => { syncPlan(); syncBars(); }, 4000);
         setInterval(syncPlan, 20000);
         setInterval(syncBars, 2000);

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>My Money — вход через Google</title>
+<style>
+body { font: 17px/1.45 system-ui, sans-serif; margin: 0; padding: 32px 22px; text-align: center; background: #f8f9ff; color: #1b1b21; }
+@media (prefers-color-scheme: dark) { body { background: #111318; color: #e2e2e9; } }
+button, a.btn { display: block; box-sizing: border-box; width: 100%; max-width: 360px; margin: 18px auto; padding: 15px; border: 0; border-radius: 28px; background: #005ac8; color: #fff; font: 600 17px system-ui, sans-serif; text-decoration: none; }
+button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<h2>Вход в Google для приложения My Money</h2>
+<p id="msg">Google не разрешает вход внутри приложений, поэтому он проходит в браузере.</p>
+<button type="button" id="go" disabled>Войти через Google</button>
+<a class="btn" id="back" hidden>Вернуться в My Money</a>
+<script src="js/config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+(function () {
+    const q = new URLSearchParams(location.search);
+    const state = q.get('state') || '';
+    const $ = id => document.getElementById(id);
+    const SCOPES = 'https://www.googleapis.com/auth/drive.file openid email profile';
+    if (!/^[a-f0-9]{32}$/.test(state)) { $('msg').textContent = 'Эту страницу открывает само приложение: Настройки → «Войти через Google».'; $('go').hidden = true; return; }
+    const wait = setInterval(() => {
+        if (!(window.google && google.accounts && google.accounts.oauth2)) return;
+        clearInterval(wait);
+        $('go').disabled = false;
+    }, 200);
+    $('go').onclick = () => {
+        google.accounts.oauth2.initTokenClient({
+            client_id: String(window.MONEY_CONFIG.googleClientId).trim(),
+            scope: SCOPES,
+            hint: q.get('hint') || undefined,
+            callback: r => {
+                if (!r || r.error || !google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive.file')) {
+                    $('msg').textContent = 'Вход не выполнен. Нажмите ещё раз и разрешите доступ к Google Диску.';
+                    return;
+                }
+                // ссылка открывается только в нашем приложении (package=…), другие приложения её не получат
+                const url = 'intent://google-login?token=' + encodeURIComponent(r.access_token) + '&expires=' + Number(r.expires_in || 3600) +
+                    '&state=' + state + '#Intent;scheme=mymoney;package=kz.drakkkkon.mymoney;end';
+                $('back').href = url;
+                $('back').hidden = false;
+                $('go').hidden = true;
+                $('msg').textContent = 'Готово. Нажмите кнопку, чтобы вернуться в приложение.';
+            }
+        }).requestAccessToken({ prompt: '' });
+    };
+})();
+</script>
+</body>
+</html>

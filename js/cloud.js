@@ -121,7 +121,7 @@ function requestGoogleToken() {
 function googleAuthBlockedReason() {
     const configProblem = clientIdProblem();
     if (configProblem) return 'Вход через Google не настроен. ' + configProblem;
-    if (typeof isAndroidWebView === 'function' && isAndroidWebView()) return 'Google не разрешает входить в аккаунт во встроенном окне приложения (APK). Откройте сайт в Chrome или установите его на главный экран из Chrome.';
+    if (!window.MMApp && typeof isAndroidWebView === 'function' && isAndroidWebView()) return 'Google не разрешает входить в аккаунт во встроенном окне приложения (APK). Откройте сайт в Chrome или установите его на главный экран из Chrome.';
     if (!window.isSecureContext) return 'Вход через Google работает только на сайте с https.';
     return '';
 }
@@ -136,6 +136,7 @@ function describeAuthError(e) {
 function signInWithGoogle() {
     const blocked = googleAuthBlockedReason();
     if (blocked) { alert(blocked); return; }
+    if (window.MMApp) { window.mmGoogleStart(); return; } // приложение: вход через браузер (js/apk.js)
     if (!gisReady()) {
         loadGis();
         alert('Модуль входа Google ещё загружается. Нажмите кнопку ещё раз через пару секунд.');
@@ -158,6 +159,7 @@ function signInWithGoogle() {
 function reconnectGoogle() {
     const blocked = googleAuthBlockedReason();
     if (blocked) { alert(blocked); return; }
+    if (window.MMApp) { window.mmGoogleStart(); return; }
     if (!gisReady()) { loadGis(); alert('Модуль входа Google ещё загружается. Нажмите ещё раз через пару секунд.'); return; }
     requestGoogleToken()
         .then(() => runCloudSync({ manual: true }))
@@ -187,7 +189,10 @@ async function fetchGoogleProfile() {
 
 function signOutGoogle() {
     if (!confirm('Выйти из аккаунта Google?\n\nДанные останутся на этом устройстве и на вашем Google Диске, но перестанут синхронизироваться.')) return;
-    try { if (googleAccessToken && gisReady()) google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (e) {}
+    try {
+        if (googleAccessToken && gisReady()) google.accounts.oauth2.revoke(googleAccessToken, () => {});
+        else if (googleAccessToken && window.MMApp) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(googleAccessToken), { method: 'POST', mode: 'no-cors' }).catch(() => {});
+    } catch (e) {}
     dropToken();
     cloudUser = null;
     [CLOUD_KEYS.user, CLOUD_KEYS.fileId, CLOUD_KEYS.remoteModified, CLOUD_KEYS.lastSync].forEach(k => localStorage.removeItem(k));
@@ -643,9 +648,9 @@ const LEGACY_FIREBASE_CONFIG = {
     appId: '1:711455509046:web:dbedd1a788759ccaa22697'
 };
 const LEGACY_FIREBASE_SCRIPTS = [
-    'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
-    'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
-    'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+    'vendor/firebase-app-compat.js',
+    'vendor/firebase-auth-compat.js',
+    'vendor/firebase-database-compat.js'
 ];
 
 async function migrateFromFirebase() {

@@ -914,7 +914,7 @@ function loadExcelLibrary() {
     if (typeof ExcelJS !== 'undefined') return Promise.resolve(true);
     return new Promise(resolve => {
         const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js';
+        s.src = 'vendor/exceljs.min.js';
         s.onload = () => resolve(typeof ExcelJS !== 'undefined');
         s.onerror = () => resolve(false);
         document.head.appendChild(s);
@@ -1116,8 +1116,8 @@ function buildExportPreview(rows) {
 // --- PDF (A4) ---
 // pdfmake со встроенным шрифтом Roboto (кириллица). PDF — стандартный формат A4, открывается на любом устройстве.
 const PDFMAKE_URLS = [
-    'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js'
+    'vendor/pdfmake.min.js',
+    'vendor/vfs_fonts.min.js'
 ];
 const scriptPromises = {};
 
@@ -2105,6 +2105,10 @@ function randomBytes(n) {
 
 // Возвращает { ok: true } или { ok: false, reason: '...' } с человеческим объяснением.
 async function checkBiometricSupport() {
+    if (window.MMApp) { // приложение Android: системное окно отпечатка
+        const why = window.MMApp.bioStatus();
+        return why ? { ok: false, reason: why } : { ok: true };
+    }
     if (!window.isSecureContext) {
         return { ok: false, reason: 'Приложение открыто не через защищённое соединение (https), а в таком режиме система не даёт доступ к отпечатку. Так бывает, когда приложение собрано из ZIP-архива во встроенном окне Android.' };
     }
@@ -2155,6 +2159,15 @@ async function registerBiometrics() {
         alert('Вход по отпечатку недоступен.\n\n' + support.reason + '\n\nВход по ПИН-коду продолжит работать.');
         return;
     }
+    if (window.MMApp) {
+        if (await window.mmBioAsk('Привязать отпечаток')) {
+            localStorage.setItem('finance_bio', 'true');
+            bioEnabled = true;
+            refreshBiometricUi();
+            alert('Отпечаток успешно привязан! Теперь на экране ПИН-кода можно входить по отпечатку.');
+        }
+        return;
+    }
     try {
         const publicKey = {
             challenge: randomBytes(32),
@@ -2199,6 +2212,10 @@ async function loginWithBiometrics() {
     }
     bioLoginInFlight = true;
     try {
+        if (window.MMApp) {
+            if (await window.mmBioAsk('Вход в My Money')) hidePinScreen(300);
+            return;
+        }
         const credId = localStorage.getItem(BIO_CRED_KEY);
         const publicKey = {
             challenge: randomBytes(32),

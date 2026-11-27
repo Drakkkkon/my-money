@@ -7,6 +7,16 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.widget.ImageView;
+import java.util.ArrayList;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -34,7 +44,9 @@ import org.json.JSONObject;
 /** Приложение My Money: сайт плюс то, чего нет у сайта, — уведомления, «Загрузки», камера, обновление APK. */
 public class MainActivity extends Activity {
     private static final String HOME = "https://drakkkkon.github.io/my-money/";
-    private static final int PICK = 1, ASK_NOTIFY = 2, ASK_MIC = 3;
+    private static final int PICK = 1, ASK_NOTIFY = 2, ASK_MIC = 3, ASK_SPEECH = 4;
+    static final String EXPENSE = "kz.drakkkkon.mymoney.EXPENSE";
+    private static final String ACTIONS = "kz.drakkkkon.mymoney.";
 
     private WebView web;
     private FrameLayout root;
@@ -47,6 +59,12 @@ public class MainActivity extends Activity {
     private boolean checking, waitingPermission;
     private int offered;
     private AlertDialog offer;
+    private ImageView cover;
+    private boolean loaded;
+    private volatile String action = "";
+    private String loginResult;
+    private SpeechRecognizer speech;
+    private String speechLang = "ru-RU";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -60,6 +78,12 @@ public class MainActivity extends Activity {
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             return in.consumeSystemWindowInsets();
         });
+        // пока сайт грузится — значок приложения вместо пустого экрана
+        cover = new ImageView(this);
+        cover.setImageResource(R.mipmap.ic_launcher);
+        cover.setScaleType(ImageView.ScaleType.CENTER);
+        cover.setBackgroundColor(getColor(R.color.bg));
+        root.addView(cover, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         setContentView(root);
 
         WebSettings s = web.getSettings();
@@ -92,8 +116,19 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                loaded = true;
+                uncover();
+                if (loginResult != null) {
+                    js(loginResult);
+                    loginResult = null;
+                }
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (!request.isForMainFrame()) return;
+                uncover();
                 view.loadDataWithBaseURL(null, "<meta charset=utf-8><meta name=viewport content='width=device-width'>"
                         + "<body style='font:18px sans-serif;text-align:center;padding:40px'>Нет связи. Для первого запуска нужен интернет."
                         + "<p><a href='" + HOME + "'>Повторить</a></p>", "text/html", "utf-8", null);
@@ -114,12 +149,122 @@ public class MainActivity extends Activity {
         Notify.channels(this);
         Notify.run(getApplicationContext());
         UpdateJob.schedule(getApplicationContext());
+        if (state == null) handle(getIntent());
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
 
         // один раз при первом запуске спрашиваем разрешение на уведомления
         if (!getPreferences(MODE_PRIVATE).getBoolean("asked", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply();
             askNotifications();
+        }
+    }
+
+    private void uncover() {
+        if (cover == null) return;
+        ImageView gone = cover;
+        cover = null;
+        gone.animate().alpha(0f).setStartDelay(150).setDuration(250).withEndAction(() -> root.removeView(gone));
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handle(intent);
+    }
+
+    /** Ярлык, виджет, кнопка уведомления или возвращение из браузера после входа. */
+    private void handle(Intent intent) {
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        String name = intent.getAction() == null ? "" : intent.getAction();
+        Uri data = intent.getData();
+        if (data != null && "mymoney".equals(data.getScheme()) && "google-login".equals(data.getHost())) {
+            String token = data.getQueryParameter("token"), state = data.getQueryParameter("state"),
+                    expires = data.getQueryParameter("expires");
+            if (token == null || state == null) return;
+            // сайт сам сверит state: чужой ответ он не примет
+            String code = "window.mmGoogleToken&&mmGoogleToken(" + JSONObject.quote(token) + "," + JSONObject.quote(expires == null ? "" : expires)
+                    + "," + JSONObject.quote(state) + ")";
+            if (loaded) js(code);
+            else loginResult = code;
+        } else if (name.startsWith(ACTIONS)) {
+            action = name.substring(ACTIONS.length()).toLowerCase(java.util.Locale.ROOT);
+            if (loaded) js("window.mmAction&&mmAction()");
+        }
+    }
+
+    private void listen() {
+        stopSpeech();
+        speech = SpeechRecognizer.createSpeechRecognizer(this);
+        speech.setRecognitionListener(new RecognitionListener() {
+            private void send(String type, String text) {
+                js("window.mmSpeech&&mmSpeech(" + JSONObject.quote(type) + "," + JSONObject.quote(text) + ")");
+            }
+
+            private String best(Bundle b) {
+                ArrayList<String> list = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                return list == null || list.isEmpty() ? "" : list.get(0);
+            }
+
+            @Override public void onPartialResults(Bundle b) {
+                String text = best(b);
+                if (!text.isEmpty()) send("partial", text);
+            }
+
+            @Override public void onResults(Bundle b) {
+                String text = best(b);
+                if (text.isEmpty()) send("error", "no-speech");
+                else send("final", text);
+            }
+
+            @Override public void onError(int e) {
+                send("error", e == 6 || e == 7 ? "no-speech" : e == 1 || e == 2 || e == 4 ? "network" : e == 3 ? "audio-capture"
+                        : e == 9 ? "not-allowed" : e == 12 || e == 13 ? "language-not-supported" : "error " + e);
+            }
+
+            @Override public void onReadyForSpeech(Bundle b) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float rms) { }
+            @Override public void onBufferReceived(byte[] buffer) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int type, Bundle b) { }
+        });
+        speech.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLang)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true));
+    }
+
+    private void stopSpeech() {
+        if (speech != null) speech.destroy();
+        speech = null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private String biometricProblem() {
+        BiometricManager manager = getSystemService(BiometricManager.class);
+        int result = manager == null ? BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE : manager.canAuthenticate();
+        if (result == BiometricManager.BIOMETRIC_SUCCESS) return "";
+        if (result == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) return "Добавьте отпечаток в настройках телефона и попробуйте снова.";
+        return "На этом телефоне сканер отпечатка недоступен.";
+    }
+
+    private void fingerprint(String title) {
+        try {
+            new BiometricPrompt.Builder(this)
+                    .setTitle(title)
+                    .setNegativeButton("ПИН-код", getMainExecutor(), (d, w) -> js("window.mmBio&&mmBio(false)"))
+                    .build()
+                    .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                            js("window.mmBio&&mmBio(true)");
+                        }
+                        @Override public void onAuthenticationError(int code, CharSequence text) {
+                            js("window.mmBio&&mmBio(false)");
+                        }
+                    });
+        } catch (RuntimeException e) {
+            js("window.mmBio&&mmBio(false)");
         }
     }
 
@@ -204,6 +349,10 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         if (request == ASK_NOTIFY) js("window.mmPermission&&mmPermission(" + Notify.allowed(this) + ")");
+        if (request == ASK_SPEECH) {
+            if (ok) listen();
+            else js("window.mmSpeech&&mmSpeech('error','not-allowed')");
+        }
         if (request == ASK_MIC && micRequest != null) {
             if (ok) micRequest.grant(micRequest.getResources());
             else micRequest.deny();
@@ -242,6 +391,75 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        /** Вход через Google — в обычном браузере (внутри приложения Google его запрещает). */
+        @JavascriptInterface
+        public void openLogin(String state, String hint) {
+            if (!state.matches("[a-f0-9]{32}")) return;
+            Uri url = Uri.parse(HOME + "applogin.html").buildUpon()
+                    .appendQueryParameter("state", state).appendQueryParameter("hint", hint).build();
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, url));
+                } catch (ActivityNotFoundException e) {
+                    say("Не найден браузер");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String bioStatus() {
+            return biometricProblem();
+        }
+
+        @JavascriptInterface
+        public void bioAuth(String title) {
+            runOnUiThread(() -> fingerprint(title));
+        }
+
+        @JavascriptInterface
+        public boolean speechAvailable() {
+            return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void speechStart(String lang) {
+            runOnUiThread(() -> {
+                speechLang = lang;
+                if (checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED) listen();
+                else requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, ASK_SPEECH);
+            });
+        }
+
+        @JavascriptInterface
+        public void speechStop() {
+            runOnUiThread(() -> {
+                if (speech != null) speech.stopListening();
+            });
+        }
+
+        @JavascriptInterface
+        public void speechCancel() {
+            runOnUiThread(MainActivity.this::stopSpeech);
+        }
+
+        @JavascriptInterface
+        public void widget(String json) {
+            MoneyWidget.save(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public String takeAction() {
+            String a = action;
+            action = "";
+            return a;
+        }
+
+        @JavascriptInterface
+        public void buzz() {
+            runOnUiThread(() -> web.performHapticFeedback(Build.VERSION.SDK_INT >= 30
+                    ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY));
         }
 
         @JavascriptInterface
@@ -428,6 +646,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopSpeech();
         web.destroy();
         super.onDestroy();
     }

@@ -36,11 +36,9 @@
     <link rel="stylesheet" href="css/pages.css">
     <!-- 4.18.0: «Экспериментальные функции» (новый интерфейс по переключателям): правила действуют только при классах exp-* на <html> -->
     <link rel="stylesheet" href="css/experimental.css">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="vendor/fonts.css">
     <!-- Шрифт темы «Android»: Google Sans Flex (шрифт Pixel и Android 16+), если не загрузится — Roboto и системный -->
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="theme-color" content="#008080">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,8 +46,8 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="images/icon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="vendor/exceljs.min.js"></script>
+    <script src="vendor/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -776,6 +774,11 @@
                         <button type="button" class="btn-secondary btn-block" onclick="resetMenu()"><span class="material-icons">restart_alt</span> Вернуть стандартное меню</button>
                     </div>
 
+                    <div class="card home-card" id="home-card">
+                        <h3><span class="material-icons">space_dashboard</span> Главный экран и запись</h3>
+                        <div id="home-settings"></div>
+                    </div>
+
                     <div class="card apk-card" id="apk-card">
                         <h3><span class="material-icons">android</span> Приложение Android</h3>
                         <div id="apk-settings"></div>
@@ -789,7 +792,16 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.20.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.21.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Приложение Android: вход через Google (через браузер), вход по отпечатку и голосовой ввод средствами телефона.</li>
+                                    <li>Без интернета: значки, основной шрифт и библиотеки диаграмм, Excel и PDF теперь хранятся внутри программы.</li>
+                                    <li>Новый главный экран (кольцо лимита и три последние записи), запись нижней шторкой, спокойная светлая и тёмная тема.</li>
+                                    <li>Приложение Android: виджет на рабочий стол, ярлыки на значке, кнопка «Записать расход» в уведомлении, заставка и вибрация при сохранении.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.20.0 «Экстра»</h4>
                                 <ul>
                                     <li>Приложение для Android (APK, Android 10+): тот же My Money, открывается без интернета после первого запуска.</li>
                                     <li>Системные уведомления по расписанию — подписки, «Доброе утро» и напоминание о выгрузке приходят и при закрытом приложении.</li>
@@ -1242,5 +1254,6 @@
     <script src="js/android.js"></script>
     <!-- 4.20.0: приложение Android (APK): уведомления, обновление, сохранение файлов -->
     <script src="js/apk.js"></script>
+    <script src="js/home.js"></script>
 </body>
 </html>

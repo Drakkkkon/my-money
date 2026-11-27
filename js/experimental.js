@@ -320,6 +320,7 @@
         });
     }
     function quickAdd() {
+        if (window.mmOpenEntry && window.mmOpenEntry()) return; // 4.21.0: шторка (js/home.js)
         go('transactions');
         const mw = document.querySelector('.main-wrapper');
         if (mw) mw.scrollTop = 0;

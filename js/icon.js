@@ -6,7 +6,7 @@
 //  2) сразу ставит картинку значком вкладки и логотипом внутри приложения на этом устройстве.
 
 const ICON_KEY = 'finance_custom_icon';
-const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+const JSZIP_URL = 'vendor/jszip.min.js';
 let iconSource = null; // загруженная картинка (Image)
 let iconOpts = { bg: '#008080', pad: 10, round: false };
 

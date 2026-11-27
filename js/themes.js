@@ -326,6 +326,37 @@ function onCustomThemesChanged() {
     else renderThemePicker();
 }
 
+// 4.21.0: «Спокойная» — светлая или тёмная вслед за телефоном
+const CALM_LIGHT = ANDROID_PALETTES.find(p => p.id === 'android-ocean');
+const CALM_DARK = { v: 'ocean', dark: true, sounds: 'material',
+    primary: '#b0c6ff', onPrimary: '#002d6f', primaryContainer: '#00429b', secondaryContainer: '#3b4663',
+    surface: '#111318', surfaceLowest: '#0c0e13', surfaceContainer: '#1d2024', surfaceHigh: '#282a2f', surfaceHighest: '#33353a',
+    onSurface: '#e2e2e9', onSurfaceVariant: '#c4c6d0', outline: '#8e9099', outlineVariant: '#44474f', income: '#80d485', expense: '#ffb4a9' };
+const calmQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function calmTheme() {
+    const p = calmQuery && calmQuery.matches ? CALM_DARK : CALM_LIGHT;
+    return androidTheme({ ...p, id: 'calm', name: 'Спокойная (как в телефоне)' });
+}
+W95_THEMES.push(calmTheme());
+if (calmQuery && calmQuery.addEventListener) calmQuery.addEventListener('change', () => {
+    const t = W95_THEMES.find(x => x.id === 'calm');
+    Object.assign(t, calmTheme());
+    if (currentThemeId === 'calm') applyTheme('calm', { save: false });
+});
+
+// Тема при запуске. Новому пользователю — «Спокойная»; в приложении один раз заменяется и прежняя стандартная
+function startThemeId() {
+    let id = '';
+    try {
+        id = localStorage.getItem(THEME_KEY) || '';
+        const fresh = !id && !localStorage.getItem('finance_tx');
+        const appOnce = window.MMApp && !localStorage.getItem('finance_calm_done') && (!id || id === 'standard');
+        if (fresh || appOnce) { id = 'calm'; localStorage.setItem(THEME_KEY, id); }
+        localStorage.setItem('finance_calm_done', '1');
+    } catch (e) {}
+    return id || 'standard';
+}
+
 function themeById(id) {
     return W95_THEMES.find(t => t.id === id) || W95_THEMES[0];
 }
@@ -421,8 +452,7 @@ function applyResolvedTheme(t, { save = true, preview = false, render = true } =
 }
 
 function applySavedTheme() {
-    let id = 'standard';
-    try { id = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
+    let id = startThemeId();
     // тема удалена (iOS 6, 4.9.0) или не найдена — стандартная, и это запоминается
     if (REMOVED_THEME_IDS.includes(id)) {
         id = 'standard';

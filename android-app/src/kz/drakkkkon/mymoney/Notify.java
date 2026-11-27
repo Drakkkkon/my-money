@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import java.util.Iterator;
@@ -47,7 +48,7 @@ final class Notify {
     private static void post(Context c, String channel, String tag, String title, String body, PendingIntent open) {
         if (!allowed(c)) return;
         channels(c);
-        c.getSystemService(NotificationManager.class).notify(tag, 1, new Notification.Builder(c, channel)
+        Notification.Builder b = new Notification.Builder(c, channel)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setColor(0xFF2E7D32)
                 .setContentTitle(title)
@@ -55,8 +56,14 @@ final class Notify {
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .build());
+                .setOnlyAlertOnce(true);
+        if (REMINDERS.equals(channel)) {
+            Intent add = new Intent(c, MainActivity.class).setAction(MainActivity.EXPENSE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_notify), "Записать расход",
+                    PendingIntent.getActivity(c, 10, add, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
+        c.getSystemService(NotificationManager.class).notify(tag, 1, b.build());
     }
 
     static void show(Context c, String tag, String title, String body) {

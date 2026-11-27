@@ -49,7 +49,7 @@
         // 4.14.0: «Категории» — одно меню вместо «Картинки категорий», «Картинки в истории операций» и «Мои категории»;
         // «Шрифты» и «Иконка приложения» — внутри «Тем оформления»; «Блок „Текущий баланс“» убран; новый «Экран приветствия»
         { name: 'Записи', keys: ['categories-card'] },
-        { name: 'Оформление и вид', keys: ['palette', 'theme-card', 'desk-wall-card', 'welcome-card', 'layout-settings-card', 'menu_open'] },
+        { name: 'Оформление и вид', keys: ['palette', 'theme-card', 'home-card', 'desk-wall-card', 'welcome-card', 'layout-settings-card', 'menu_open'] },
         { name: 'Ввод, звук и уведомления', keys: ['ocr-card', 'voice-card', 'volume_up', 'notify-card'] },
         { name: 'Приложение', keys: ['lang-card', 'apk-card', 'history'] },
         { name: 'Администратор', keys: ['admin-card', 'activity-card'] }
