@@ -452,6 +452,20 @@ function renderExtraCharts(todayStr) {
     });
 }
 
+// 4.25.0: в темах из папки «Новый вид» суммы с пробелами и дни называются словами; в остальных — как раньше
+function newLook() {
+    return ['v95clean', 'week', 'receipt'].includes(document.documentElement.getAttribute('data-w95-variant'));
+}
+function ntNum(n) {
+    return newLook() ? (Number(n) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : n;
+}
+function ntDayTitle(date, fallback) {
+    if (!newLook()) return fallback;
+    if (date === almatyIsoNow().slice(0, 10)) return 'Сегодня';
+    if (date === almatyIsoNow(-1).slice(0, 10)) return 'Вчера';
+    return fallback;
+}
+
 function renderTransactions() {
     const txList = document.getElementById('tx-list');
     if (!txList) return;
@@ -489,11 +503,11 @@ function renderTransactions() {
         let header = document.createElement('div');
         header.className = 'date-group-header';
         header.innerHTML = `
-            <h4>${fDate}</h4>
+            <h4>${ntDayTitle(date, fDate)}</h4>
             <p>
-                <span style="color:var(--income)">+${g.income}</span> 
-                <span style="color:var(--expense)">-${g.expense}</span> 
-                <span>Итог: <strong>${g.endBalance} ₸</strong></span>
+                <span style="color:var(--income)">+${ntNum(g.income)}</span> 
+                <span style="color:var(--expense)">-${ntNum(g.expense)}</span> 
+                <span>Итог: <strong>${ntNum(g.endBalance)} ₸</strong></span>
             </p>
         `;
         txList.appendChild(header);
@@ -508,7 +522,7 @@ function renderTransactions() {
                 <div class="tx-info">
                     <span class="tx-cat">${historyCategoryHtml(tx.category)}</span><br>${timeStr}${commentStr}
                 </div>
-                <strong class="tx-amount ${tx.type === 'income' ? 'amount-income' : 'amount-expense'}" style="font-size: 15px;">${sign}${tx.amount} ₸${typeof txOrigAmountHtml === 'function' ? txOrigAmountHtml(tx) : ''}</strong>
+                <strong class="tx-amount ${tx.type === 'income' ? 'amount-income' : 'amount-expense'}" style="font-size: 15px;">${sign}${ntNum(tx.amount)} ₸${typeof txOrigAmountHtml === 'function' ? txOrigAmountHtml(tx) : ''}</strong>
                 ${tx.isSystem ? '' : `
                 <div class="tx-actions">
                     <button type="button" onclick="editTx('${tx.id}')"><span class="material-icons" style="font-size:18px;">edit</span></button>
@@ -593,7 +607,7 @@ function renderSubscriptions() {
                 <span style="font-size: 12px; color: var(--text-muted);">${sub.time ? `Списание: ${sub.day}-го числа каждого месяца в ${escapeHtml(sub.time)}` : `Списание: ${sub.day}-го числа каждого месяца`}</span>
                 ${typeof subReminders === 'function' ? `<span class="sub-remind-info"><span class="material-icons">notifications</span> ${escapeHtml(remindersLabel(subReminders(sub)))}</span>` : ''}
             </div>
-            <strong style="font-size: 16px; color: var(--expense);">-${sub.amount} ₸</strong>
+            <strong style="font-size: 16px; color: var(--expense);">-${ntNum(sub.amount)} ₸</strong>
             <div class="sub-actions">
                 <button type="button" class="pay-btn" onclick="paySub('${sub.id}')"><span class="material-icons" style="font-size:16px;">check</span> Списать</button>
                 <button type="button" onclick="openSubReminders('${sub.id}')" title="Время и напоминания" aria-label="Время списания и напоминания"><span class="material-icons" style="font-size:18px;">notifications</span></button>

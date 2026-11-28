@@ -178,13 +178,25 @@ const W95_THEMES = [
     // «Аква» — отдельный стиль по мотивам первой Mac OS X (2000): форма окон, кнопок и меню задаётся в css/aqua.css,
     // который действует только при этой теме (html[data-w95="aqua"]),
     // «Android» — Material 3: пять цветовых вариантов (форма — css/android.css)
-    ...ANDROID_PALETTES.map(p => androidTheme(p))
+    ...ANDROID_PALETTES.map(p => androidTheme(p)),
+    // 4.25.0: три отдельные темы с другим главным экраном (js/newthemes.js, css/newthemes.css действуют только при
+    // data-w95-variant="v95clean" | "week" | "receipt"). Остальные темы не меняются.
+    { id: 'nt-clean', name: 'Windows 95: без лишнего', folder: 'newlook', cssId: 'standard', variant: 'v95clean', sounds: 'classic',
+        face: '#c0c0c0', title: '#000080', title2: '#000080', desktop: '#008080', select: '#000080',
+        fontUi: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif" },
+    { ...androidTheme({ ...ANDROID_PALETTES[1], id: 'nt-week', name: 'Android: неделя', v: 'week' }), folder: 'newlook' },
+    { id: 'nt-receipt', name: 'Чековая лента', folder: 'newlook', cssId: 'standard', variant: 'receipt', sounds: 'wood',
+        face: '#ffffff', light: '#ffffff', hilite: '#ffffff', shadow: '#9a9a9a', dark: '#ffffff', field: '#ffffff', text: '#111111',
+        muted: '#555555', titleText: '#111111', title: '#ffffff', title2: '#ffffff', desktop: '#26305c', select: '#26305c',
+        hover: '#eef0f8', grid: '#d0d0d0', income: '#1740a8', expense: '#111111',
+        fontUi: "'PT Mono', 'Courier New', monospace", fontText: "'PT Mono', 'Courier New', monospace" }
 ];
 
 let currentThemeId = 'standard';
 
 // Папки в настройках: встроенные стили плюс папки, которые пользователь создал для своих тем
 const THEME_FOLDERS = [
+    { id: 'newlook', name: 'Новый вид' },
     { id: 'win95', name: 'Windows 95' },
     { id: 'desk95x', name: 'Windows 95_Экстра' },
     { id: 'android', name: 'Android' }
@@ -552,7 +564,7 @@ function openThemeEditor(editId = '') {
         prevId: currentThemeId,
         name: editing ? editing.name : `${cur.name} — моя`.slice(0, 30),
         folder: cur.folder,
-        base: cur.cssId,
+        base: cur.folder === 'newlook' ? cur.id : (editing && /^nt-/.test(editing.base) ? editing.base : cur.cssId),
         colors: themeEditableColors(cur),
         patternOff: cur.pattern === 'none' && themeById(cur.cssId).pattern !== undefined && themeById(cur.cssId).pattern !== 'none'
     };
