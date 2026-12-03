@@ -455,11 +455,14 @@ function renderExtraCharts(todayStr) {
 
 // 4.25.0: в темах из папки «Новый вид» суммы с пробелами и дни называются словами; в остальных — как раньше
 function newLook() {
-    return ['v95clean', 'week', 'receipt', 'levels'].includes(document.documentElement.getAttribute('data-w95-variant'));
+    return ['v95clean', 'week', 'receipt', 'levels', 'props95'].includes(document.documentElement.getAttribute('data-w95-variant'));
 }
-// 4.26.0: основная тема «Уровни» (js/levels.js)
+// 4.26.0: основная тема «Уровни» (js/levels.js); 4.27.0: те же разделы в «Windows 95: свойства» (js/props95.js)
 function isLevels() {
-    return document.documentElement.getAttribute('data-w95-variant') === 'levels';
+    return ['levels', 'props95'].includes(document.documentElement.getAttribute('data-w95-variant'));
+}
+function isProps() {
+    return document.documentElement.getAttribute('data-w95-variant') === 'props95';
 }
 function ntNum(n) {
     return newLook() ? (Number(n) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : n;

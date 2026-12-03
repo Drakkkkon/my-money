@@ -26,6 +26,8 @@ function normalizeUiPrefs(p) {
         layout: normalizeLayoutPrefs(obj(src.layout, {})),
         // 4.14.0: прежние рабочие категории администратора уже добавлены (js/script.js → seedAdminCategories)
         catsSeeded: src.catsSeeded === true,
+        // 4.27.0: шрифт цифр темы «Windows 95: свойства» (js/props95.js)
+        pixelFont: src.pixelFont === 'ps2p' ? 'ps2p' : 'tiny5',
         // 4.26.0: лимиты на месяц по категориям (js/levels.js)
         catLimits: Object.fromEntries(Object.entries(obj(src.catLimits, {})).filter(([k, v]) => k.length < 80 && Number(v) > 0).map(([k, v]) => [k, Number(v)]).slice(0, 200))
     };

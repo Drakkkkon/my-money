@@ -1,3 +1,10 @@
+My Money v4.27.0 — сайт и приложение Android
+
+Что нового в 4.27.0:
+1) Тема на выбор «Windows 95: свойства» (id props95; js/props95.js, css/props95.css). Основной остаётся «Уровни».
+2) Два шрифта цифр: Tiny5 и Press Start 2P (uiPrefs.pixelFont, vendor/fonts).
+3) sw.js my-money-v46. Приложение Android: versionCode 42700.
+
 My Money v4.26.0 — сайт и приложение Android
 
 Что нового в 4.26.0:

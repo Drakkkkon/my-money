@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="css/entry.css">
     <link rel="stylesheet" href="css/newthemes.css">
     <link rel="stylesheet" href="css/levels.css">
+    <link rel="stylesheet" href="css/props95.css">
     <link rel="stylesheet" href="vendor/fonts.css">
     <!-- Шрифт темы «Android»: Google Sans Flex (шрифт Pixel и Android 16+), если не загрузится — Roboto и системный -->
     <meta name="theme-color" content="#008080">
@@ -327,6 +328,10 @@
                         <p class="hint">Темы разложены по папкам по стилю: Windows 95, Windows 95_Экстра (рабочий стол с панелью задач и «Пуском»), Android и ваши папки. Нажмите на папку, чтобы открыть её. У каждой темы свои звуки — при выборе вы их услышите. Свою тему можно создать на основе текущей: поменять цвета фона, окон, кнопок, текста и сохранить в нужную папку.</p>
                         <div class="theme-browser" id="theme-picker"></div>
                         <!-- 4.14.0: шрифты и иконка приложения перенесены в «Темы оформления» -->
+                        <section class="theme-sub" id="theme-pixel-font" hidden>
+                            <h4 class="theme-sub-title"><span class="material-icons">123</span> Шрифт цифр (Windows 95: свойства)</h4>
+                            <div id="pixel-font-settings" class="pf-choice"></div>
+                        </section>
                         <section class="theme-sub" id="theme-fonts">
                             <h4 class="theme-sub-title"><span class="material-icons">text_fields</span> Шрифты</h4>
                             <div id="font-settings"></div>
@@ -423,7 +428,14 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.26.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.27.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Новая тема на выбор «Windows 95: свойства»: диаграмма, карта лимитов, крупный калькулятор.</li>
+                                    <li>В ней два шрифта цифр: Tiny5 и Press Start 2P.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.26.0 «Экстра»</h4>
                                 <ul>
                                     <li>Новая основная тема «Уровни»: сколько можно потратить сегодня и свободно до конца месяца.</li>
                                     <li>Раздел «Лимиты» по категориям, сравнение с прошлым месяцем, «Отменить» после удаления.</li>
@@ -957,5 +969,6 @@
     <script src="js/entry.js"></script>
     <script src="js/newthemes.js"></script>
     <script src="js/levels.js"></script>
+    <script src="js/props95.js"></script>
 </body>
 </html>

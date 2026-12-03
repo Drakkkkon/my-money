@@ -52,6 +52,12 @@
         const balance = transactions.reduce((s, t) => s + (t.type === 'income' ? 1 : -1) * (Number(t.amount) || 0), 0);
         const date = new Date(today() + 'T12:00:00').toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
         const end = new Date(y, m - 1, daysIn(y, m)).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+        if (isProps()) {
+            const monthName = new Date(y, m - 1, 1).toLocaleDateString('ru-RU', { month: 'long' });
+            const spentMonth = total(spentTx().filter(t => getTxDateStr(t.date).startsWith(today().slice(0, 7))));
+            put(box, window.mmProps.hero({ date, monthName, spent, limit, over, spentMonth, subs, balance }));
+            return;
+        }
         put(box, `
             <div class="lv-top"><div><h2 class="lv-num">Мои деньги</h2><small>${esc(date)}</small></div>
                 <div style="display:flex;gap:8px">
@@ -93,6 +99,7 @@
         const withLimit = names.filter(n => limits()[n] > 0);
         const sumLimit = withLimit.reduce((s, n) => s + limits()[n], 0);
         const rest = sumLimit - withLimit.reduce((s, n) => s + (spent[n] || 0), 0);
+        const p95 = isProps() ? window.mmProps : null;
         const rows = names.map(n => {
             const lim = limits()[n] || 0, v = spent[n] || 0;
             const pct = lim ? v / lim : 0;
@@ -102,7 +109,7 @@
                 : `${warn ? 'Тратится быстрее обычного темпа' : 'В пределах темпа'} · ${Math.round(pct * 100)}%`;
             return `<div class="lv-card${warn ? ' lv-warn' : ''}">
                 <button type="button" class="lv-row" data-cat="${esc(n)}" aria-expanded="${editing === n}">
-                    <div class="lv-split"><b>${esc(n)}</b><span>${money(v)}${lim ? ' из ' + money(lim) : ''}</span></div>
+                    <div class="lv-split"><b>${p95 ? p95.swatch(withLimit, n) : ''}${esc(n)}</b><span>${money(v)}${lim ? ' из ' + money(lim) : ''}</span></div>
                     ${lim ? `<div class="lv-bar"><i style="width:${Math.min(100, pct * 100).toFixed(1)}%"></i><b style="left:${(pace * 100).toFixed(1)}%"></b></div>` : ''}
                     <div class="lv-note">${note}</div>
                 </button>
@@ -112,6 +119,7 @@
         put(box, `
             <div class="lv-top" style="margin-bottom:12px"><div><h2 class="lv-num">Лимиты</h2><small>${d}-й день из ${daysIn(y, m)}</small></div></div>
             ${sumLimit ? `<div class="lv-card"><div class="lv-num">${money(Math.abs(rest))}</div><span class="lv-muted">${rest >= 0 ? 'осталось' : 'перерасход'} при лимитах ${money(sumLimit)}. Чёрная черта: сегодняшний день</span></div>` : ''}
+            ${p95 ? p95.map(withLimit, spent, limits()) : ''}
             ${rows}
             ${catTops().length ? '' : '<div class="lv-card"><p class="lv-muted" style="margin-bottom:10px">Своих категорий пока нет.</p><button type="button" class="lv-btn" data-starter="1">Добавить: Еда, Транспорт, Развлечения, Дом, Здоровье</button></div>'}`);
     }
@@ -164,7 +172,7 @@
             : diff === 0 ? `Столько же, сколько за те же дни (${prevName}): ${money(prev)}`
             : `На ${Math.abs(diff)}% ${diff > 0 ? 'больше' : 'меньше'}, чем за те же дни (${prevName}): ${money(prev)}`;
         put(box, `<div class="lv-card${diff > 0 ? ' lv-warn' : ''}"><span class="lv-muted">Расходы с начала месяца</span>
-            <div class="lv-num">${money(cur)}</div><div class="lv-note">${esc(note)}</div></div>`);
+            <div class="lv-num">${money(cur)}</div><div class="lv-note">${esc(note)}</div></div>${isProps() ? window.mmProps.report({ list: spentTx(), today: today() }) : ''}`);
     }
 
     // ---------- «Отменить» после удаления ----------

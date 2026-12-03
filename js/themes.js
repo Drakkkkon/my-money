@@ -185,6 +185,11 @@ const W95_THEMES = [
         face: '#c0c0c0', title: '#000080', title2: '#000080', desktop: '#008080', select: '#000080',
         fontUi: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif" },
     { ...androidTheme({ ...ANDROID_PALETTES[1], id: 'nt-week', name: 'Android: неделя', v: 'week' }), folder: 'newlook' },
+    // 4.27.0: «Windows 95: свойства» (js/props95.js, css/props95.css)
+    { id: 'props95', name: 'Windows 95: свойства', folder: 'newlook', cssId: 'standard', variant: 'props95', sounds: 'classic',
+        face: '#cbc7ce', light: '#ffffff', hilite: '#e6e3e8', shadow: '#847f88', field: '#ffffff', text: '#151117', muted: '#4a444e',
+        titleText: '#ffffff', title: '#4e1f63', title2: '#9c5ba8', desktop: '#3f2a4f', select: '#4e1f63', hover: '#dcd6e0', grid: '#b7b1bb',
+        fontUi: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif", fontText: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif" },
     { id: 'nt-receipt', name: 'Чековая лента', folder: 'newlook', cssId: 'standard', variant: 'receipt', sounds: 'wood',
         face: '#ffffff', light: '#ffffff', hilite: '#ffffff', shadow: '#9a9a9a', dark: '#ffffff', field: '#ffffff', text: '#111111',
         muted: '#555555', titleText: '#111111', title: '#ffffff', title2: '#ffffff', desktop: '#26305c', select: '#26305c',
