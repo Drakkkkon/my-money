@@ -260,17 +260,30 @@ if (calmQuery && calmQuery.addEventListener) calmQuery.addEventListener('change'
     if (currentThemeId === 'calm') applyTheme('calm', { save: false });
 });
 
-// Тема при запуске. Новому пользователю — «Спокойная»; в приложении один раз заменяется и прежняя стандартная
+// 4.26.0: «Уровни» — основная тема, светлая или тёмная вслед за телефоном (js/levels.js, css/levels.css)
+function levelsTheme() {
+    const dark = !!(calmQuery && calmQuery.matches);
+    const p = dark ? { ...CALM_DARK } : { ...CALM_LIGHT, primary: '#2443d8', primaryContainer: '#dce1f8', secondaryContainer: '#dce1f8',
+        surface: '#f3f4f7', surfaceLowest: '#ffffff', surfaceContainer: '#ffffff', surfaceHigh: '#eef0f6', surfaceHighest: '#e9ebf2',
+        onSurface: '#15171e', onSurfaceVariant: '#565b6b', outlineVariant: '#e1e3ea' };
+    const font = "'Manrope', 'Roboto', system-ui, sans-serif";
+    return { ...androidTheme({ ...p, id: 'levels', name: 'Уровни (основная)', v: 'levels' }), folder: 'newlook', fontUi: font, fontText: font };
+}
+W95_THEMES.splice(W95_THEMES.findIndex(t => t.folder === 'newlook'), 0, levelsTheme());
+if (calmQuery && calmQuery.addEventListener) calmQuery.addEventListener('change', () => {
+    Object.assign(W95_THEMES.find(x => x.id === 'levels'), levelsTheme());
+    if (currentThemeId === 'levels') applyTheme('levels', { save: false });
+});
+
+// Тема при запуске. С 4.26.0 один раз всем включается «Уровни»; дальше действует выбор человека
 function startThemeId() {
     let id = '';
     try {
         id = localStorage.getItem(THEME_KEY) || '';
-        const fresh = !id && !localStorage.getItem('finance_tx');
-        const appOnce = window.MMApp && !localStorage.getItem('finance_calm_done') && (!id || id === 'standard');
-        if (fresh || appOnce) { id = 'calm'; localStorage.setItem(THEME_KEY, id); }
-        localStorage.setItem('finance_calm_done', '1');
+        if (!id || !localStorage.getItem('finance_levels_done')) { id = 'levels'; localStorage.setItem(THEME_KEY, id); }
+        localStorage.setItem('finance_levels_done', '1');
     } catch (e) {}
-    return id || 'standard';
+    return id || 'levels';
 }
 
 function themeById(id) {

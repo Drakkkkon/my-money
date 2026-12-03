@@ -249,6 +249,7 @@ function renderStatistics() {
 // Палитра в духе 16-цветной VGA: доход зелёный, расход красный
 const STAT_COLORS = { income: '#008000', expense: '#d00000', balance: '#000080' };
 const CATEGORY_PALETTE = ['#d00000', '#000080', '#008080', '#808000', '#800080', '#008000', '#ff8000', '#0000ff', '#ff00ff', '#800000', '#808080'];
+const LEVELS_PALETTE = ['#2443d8', '#e0915c', '#5a9c88', '#8777c4', '#7f92e8', '#c9a227', '#c2708a', '#6b8392', '#a8420a'];
 const statCharts = {};
 
 function shortDate(d) {
@@ -337,7 +338,7 @@ function renderCategoryList(elId, entries, total) {
     }
     el.innerHTML = entries.slice(0, 8).map(([name, sum], i) => {
         const pct = total > 0 ? Math.round(sum / total * 100) : 0;
-        return `<div class="cat-row"><span class="cat-dot" style="background:${CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]}"></span>` +
+        return `<div class="cat-row"><span class="cat-dot" style="background:${(isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE)[i % (isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE).length]}"></span>` +
             `<span class="cat-name">${escapeHtml(name)}</span><span class="cat-sum">${fmtMoney(sum)} ₸</span><span class="cat-pct">${pct}%</span></div>`;
     }).join('');
 }
@@ -353,8 +354,8 @@ function doughnutConfig(entries) {
             labels: labels.length ? labels : ['Нет данных'],
             datasets: [{
                 data: data.length ? data : [1],
-                backgroundColor: data.length ? labels.map((_, i) => CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]) : ['#c0c0c0'],
-                borderWidth: 1,
+                backgroundColor: data.length ? labels.map((_, i) => { const p = isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE; return p[i % p.length]; }) : ['#c0c0c0'],
+                borderWidth: isLevels() ? 0 : 1,
                 borderColor: '#000'
             }]
         },
@@ -454,7 +455,11 @@ function renderExtraCharts(todayStr) {
 
 // 4.25.0: в темах из папки «Новый вид» суммы с пробелами и дни называются словами; в остальных — как раньше
 function newLook() {
-    return ['v95clean', 'week', 'receipt'].includes(document.documentElement.getAttribute('data-w95-variant'));
+    return ['v95clean', 'week', 'receipt', 'levels'].includes(document.documentElement.getAttribute('data-w95-variant'));
+}
+// 4.26.0: основная тема «Уровни» (js/levels.js)
+function isLevels() {
+    return document.documentElement.getAttribute('data-w95-variant') === 'levels';
 }
 function ntNum(n) {
     return newLook() ? (Number(n) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : n;
@@ -598,7 +603,9 @@ function renderSubscriptions() {
         return;
     }
 
-    subscriptions.forEach(sub => {
+    const dueIn = s => { const d = Number(almatyIsoNow().slice(8, 10)); return ((Number(s.day) || 1) - d + 31) % 31; };
+    const list = isLevels() ? [...subscriptions].sort((a, b) => dueIn(a) - dueIn(b)) : subscriptions;
+    list.forEach(sub => {
         let div = document.createElement('div');
         div.className = 'sub-item';
         div.innerHTML = `
@@ -1336,6 +1343,7 @@ const MENU_ITEMS = [
     { id: 'transactions', icon: 'list', label: 'Записи' },
     { id: 'subscriptions', icon: 'autorenew', label: 'Подписки' },
     { id: 'statistics', icon: 'pie_chart', label: 'Статистика' },
+    { id: 'limits', icon: 'speed', label: 'Лимиты' }, // только в теме «Уровни»
 
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
@@ -1346,7 +1354,7 @@ let currentNavId = 'transactions'; // выбранный пункт меню
 function getMenuState() {
     let state = null;
     try { state = JSON.parse(localStorage.getItem(MENU_KEY) || 'null'); } catch (e) {}
-    const known = MENU_ITEMS.map(i => i.id);
+    const known = MENU_ITEMS.map(i => i.id).filter(id => id !== 'limits' || isLevels());
     let order = Array.isArray(state && state.order) ? state.order.filter(id => known.includes(id)) : [];
     known.forEach(id => { if (!order.includes(id)) order.push(id); }); // новые пункты из будущих версий
     let hidden = Array.isArray(state && state.hidden) ? state.hidden.filter(id => known.includes(id) && id !== 'settings') : [];
@@ -1364,7 +1372,12 @@ function menuItem(id) {
 
 // Пункты, которые сейчас видны в меню
 function menuNavItems(state = getMenuState()) {
-    return state.order.filter(id => !state.hidden.includes(id)).map(menuItem).filter(Boolean);
+    const ids = state.order.filter(id => !state.hidden.includes(id));
+    if (isLevels()) {
+        const order = ['transactions', 'limits', 'statistics', 'subscriptions', 'settings'];
+        ids.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    }
+    return ids.map(menuItem).filter(Boolean);
 }
 
 function openMenuItem(id, btn) { return showTab(id, btn); }

@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="css/home.css">
     <link rel="stylesheet" href="css/entry.css">
     <link rel="stylesheet" href="css/newthemes.css">
+    <link rel="stylesheet" href="css/levels.css">
     <link rel="stylesheet" href="vendor/fonts.css">
     <!-- Шрифт темы «Android»: Google Sans Flex (шрифт Pixel и Android 16+), если не загрузится — Roboto и системный -->
     <meta name="theme-color" content="#008080">
@@ -207,6 +208,9 @@
                         </label>
                     </div>
                 </div>
+
+                <!-- 4.26.0: ЛИМИТЫ (тема «Уровни», js/levels.js) -->
+                <div id="limits" class="tab" style="display:none;"><div class="lv-wrap"></div></div>
 
                 <!-- НАСТРОЙКИ -->
                 <div id="settings" class="tab" style="display:none;">
@@ -419,7 +423,14 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.25.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <h4>4.26.0 «Экстра» <span class="cl-tag">текущая</span></h4>
+                                <ul>
+                                    <li>Новая основная тема «Уровни»: сколько можно потратить сегодня и свободно до конца месяца.</li>
+                                    <li>Раздел «Лимиты» по категориям, сравнение с прошлым месяцем, «Отменить» после удаления.</li>
+                                </ul>
+                            </div>
+                            <div class="cl-version">
+                                <h4>4.25.0 «Экстра»</h4>
                                 <ul>
                                     <li>Новая папка тем «Новый вид»: «Windows 95: без лишнего», «Android: неделя», «Чековая лента».</li>
                                     <li>Прежние темы не изменились.</li>
@@ -945,5 +956,6 @@
     <script src="js/home.js"></script>
     <script src="js/entry.js"></script>
     <script src="js/newthemes.js"></script>
+    <script src="js/levels.js"></script>
 </body>
 </html>

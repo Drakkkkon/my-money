@@ -25,7 +25,9 @@ function normalizeUiPrefs(p) {
         fonts: obj(src.fonts, {}),
         layout: normalizeLayoutPrefs(obj(src.layout, {})),
         // 4.14.0: прежние рабочие категории администратора уже добавлены (js/script.js → seedAdminCategories)
-        catsSeeded: src.catsSeeded === true
+        catsSeeded: src.catsSeeded === true,
+        // 4.26.0: лимиты на месяц по категориям (js/levels.js)
+        catLimits: Object.fromEntries(Object.entries(obj(src.catLimits, {})).filter(([k, v]) => k.length < 80 && Number(v) > 0).map(([k, v]) => [k, Number(v)]).slice(0, 200))
     };
 }
 

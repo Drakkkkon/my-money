@@ -4,7 +4,7 @@
 // Важно: запрос самой страницы (navigate) нельзя пересоздавать с параметрами — браузер выдаёт ошибку,
 // и раньше из-за этого всегда открывалась старая копия index.html из кэша (в установленном приложении
 // старая страница + новые скрипты ломали запуск). Теперь страница запрашивается по адресу.
-const CACHE = 'my-money-v44';
+const CACHE = 'my-money-v45';
 const CORE = [
     './',
     'index.html',
@@ -21,6 +21,20 @@ const CORE = [
     'css/android.css',
     'css/newthemes.css',
     'js/newthemes.js',
+    'css/levels.css',
+    'js/levels.js',
+    'vendor/fonts/manrope-cyrillic-500-normal.woff2',
+    'vendor/fonts/manrope-cyrillic-700-normal.woff2',
+    'vendor/fonts/manrope-cyrillic-ext-500-normal.woff2',
+    'vendor/fonts/manrope-cyrillic-ext-700-normal.woff2',
+    'vendor/fonts/manrope-latin-500-normal.woff2',
+    'vendor/fonts/manrope-latin-700-normal.woff2',
+    'vendor/fonts/manrope-latin-ext-500-normal.woff2',
+    'vendor/fonts/manrope-latin-ext-700-normal.woff2',
+    'vendor/fonts/unbounded-cyrillic-600-normal.woff2',
+    'vendor/fonts/unbounded-cyrillic-ext-600-normal.woff2',
+    'vendor/fonts/unbounded-latin-600-normal.woff2',
+    'vendor/fonts/unbounded-latin-ext-600-normal.woff2',
     'vendor/fonts/pt-mono-cyrillic-400-normal.woff2',
     'vendor/fonts/pt-mono-cyrillic-ext-400-normal.woff2',
     'vendor/fonts/pt-mono-latin-400-normal.woff2',

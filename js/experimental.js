@@ -215,8 +215,14 @@
                 else if (b.id === 'exp-nav-add') quickAdd();
             });
         }
+        const levels = isLevels();
         const [a, b, c] = state.slots;
-        nav.innerHTML = navBtn(a) + navBtn(b) +
+        const lv = (id, icon, label) => `<button type="button" class="exp-nav-btn" data-go="${id}"><span class="material-icons">${icon}</span><span>${label}</span></button>`;
+        nav.innerHTML = levels
+            ? lv('transactions', 'today', 'Сегодня') + lv('limits', 'speed', 'Лимиты') +
+              '<button type="button" id="exp-nav-add" class="exp-nav-add" aria-label="Новая запись"><span class="material-icons">add</span></button>' +
+              lv('statistics', 'bar_chart', 'Отчёт') + lv('subscriptions', 'autorenew', 'Подписки')
+            : navBtn(a) + navBtn(b) +
             '<button type="button" id="exp-nav-add" class="exp-nav-add" aria-label="Новая запись"><span class="material-icons">add</span></button>' +
             navBtn(c) +
             navBtn('settings');
@@ -238,6 +244,7 @@
         });
     }
     function quickAdd() { window.mmOpenEntry(); }
+    window.addEventListener('w95-theme', () => setTimeout(() => { if ($('exp-nav')) buildNav(); }, 0));
     // ---------- 4. Статистика: период, главный график ----------
     function injectStats() {
         const tab = $('statistics');

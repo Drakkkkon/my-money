@@ -51,7 +51,7 @@
         const tab = $('transactions');
         if (!tab) return;
         let box = $('nt-hero');
-        if (!newLook()) { if (box) box.remove(); lastHero = ''; return; }
+        if (!newLook() || isLevels()) { if (box) box.remove(); lastHero = ''; return; }
         if (!box) {
             box = document.createElement('div');
             box.id = 'nt-hero';
@@ -91,7 +91,9 @@
             card.insertBefore(box, list);
         }
         const total = subscriptions.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-        const html = `<div class="nt-row"><span>В месяц уходит</span><b>${money(total)}</b></div>`;
+        const html = isLevels()
+            ? `<div class="lv-card" style="margin:0"><span class="lv-muted">Впереди в этом месяце</span><div class="lv-num">${money(window.mmUpcomingSubs().reduce((s, x) => s + (Number(x.amount) || 0), 0))}</div></div>`
+            : `<div class="nt-row"><span>В месяц уходит</span><b>${money(total)}</b></div>`;
         if (box.innerHTML !== html) box.innerHTML = html;
     }
 
