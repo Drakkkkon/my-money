@@ -1,0 +1,75 @@
+/* 4.28.0: экраны двух тем (js/screens.js) */
+.sc { display: none; }
+#sc-hint { display: none; }
+#sc-cancel { display: none; }
+html.sc-on body .tab > .sc { display: flex; flex-direction: column; grid-column: 1 / -1; width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+html.sc-on body :is(#transactions, #statistics, #subscriptions, #limits):not(.sc-full) > :not(.sc):not(#_):not(#_) { display: none !important; }
+html.sc-on body .tab.sc-full > .sc { min-height: 0; order: -99; }
+html.sc-on body .tab.sc-full > .sc > :not(.sc-back) { display: none; }
+html.sc-on body .fab-sync, html.sc-on body #mm-glance, html.sc-on body #lv-month { display: none !important; }
+html.sc-on body #entry #sc-hint:not(:empty) { display: block; margin: 0; text-align: center; font-size: 13px; }
+html.sc-props body #entry #sc-cancel { display: inline-flex; }
+html[data-w95-variant="levels"] .sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 4px 14px; }
+html[data-w95-variant="levels"] .sc-top h2 { margin: 0; font: 600 20px 'Unbounded', sans-serif; }
+html[data-w95-variant="levels"] .sc-top small { display: block; margin-top: 4px; font-size: 13px; color: var(--w95-muted); }
+html[data-w95-variant="levels"] .sc-tools { display: flex; gap: 8px; }
+html[data-w95-variant="levels"] .sc-total { font: 600 30px 'Unbounded', sans-serif; padding: 0 4px 8px; }
+html[data-w95-variant="levels"] .sc-body { display: flex; flex-direction: column; gap: 12px; }
+html[data-w95-variant="levels"] body .sc-btn { display: inline-flex; align-items: center; justify-content: center; width: auto !important; min-width: 44px !important; min-height: 48px; margin: 0 !important; padding: 0 14px !important; border: 1px solid var(--w95-grid) !important; border-radius: 16px !important; background: var(--lv-card) !important; color: var(--w95-text) !important; box-shadow: none !important; font: 700 14px 'Manrope', sans-serif; cursor: pointer; }
+html[data-w95-variant="levels"] body .sc-btn.sc-icon { width: 44px !important; min-height: 44px; padding: 0 !important; border-radius: 14px !important; }
+html[data-w95-variant="levels"] body .sc-btn.sc-soft { border: 0 !important; background: var(--lv-soft) !important; min-height: 44px; border-radius: 14px !important; }
+html[data-w95-variant="levels"] body .sc-btn.sc-dashed { width: 100% !important; background: transparent !important; border: 1px dashed var(--w95-muted) !important; border-radius: 18px !important; }
+html[data-w95-variant="levels"] body .sc-btn.sc-wide { width: 100% !important; margin-bottom: 8px !important; }
+html[data-w95-variant="levels"] .lv-tank { min-height: 260px; }
+html[data-w95-variant="levels"] .lv-tank > i { opacity: 1; }
+html[data-w95-variant="levels"] .lv-tank.is-over > i { opacity: .25; }
+/* текст нарисован дважды: белая копия видна только там, где поднялась заливка */
+html[data-w95-variant="levels"] .lv-tank > .sc-layer { display: flex; flex-direction: column; justify-content: space-between; min-height: 260px; box-sizing: border-box; padding: 22px; }
+html[data-w95-variant="levels"] .lv-tank > .sc-layer.is-white { position: absolute; inset: 0; color: var(--sc-on-fill, #fff); pointer-events: none; }
+html[data-w95-variant="levels"] .lv-tank > .sc-layer.is-white * { color: var(--sc-on-fill, #fff) !important; }
+html[data-w95-variant="levels"] .lv-tank > .sc-layer.is-white .sc-btn { visibility: hidden; }
+html[data-w95-variant="levels"] .lv-tank .lv-big { font-size: clamp(34px, 12vw, 52px); white-space: nowrap; }
+html[data-w95-variant="levels"] .sc-phrase { font-size: 14px; }
+html[data-w95-variant="levels"] .sc-tank-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+html[data-w95-variant="levels"] .sc-card { background: var(--lv-card); border-radius: 20px; }
+html[data-w95-variant="levels"] .sc-pad { padding: 18px; }
+html[data-w95-variant="levels"] .sc-card small { font-size: 12px; color: var(--w95-muted); }
+html[data-w95-variant="levels"] .sc-free { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 16px; }
+html[data-w95-variant="levels"] .sc-free > small { text-align: right; }
+html[data-w95-variant="levels"] .sc-free b { display: block; margin-top: 6px; font: 600 20px 'Unbounded', sans-serif; }
+html[data-w95-variant="levels"] .sc-list > p { margin: 0; padding: 14px 16px 10px; font-size: 13px; color: var(--w95-muted); }
+html[data-w95-variant="levels"] body .sc-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100% !important; min-height: 56px; margin: 0 !important; padding: 6px 16px !important; border: 0 !important; border-top: 1px solid var(--w95-grid) !important; border-radius: 0 !important; background: none !important; color: var(--w95-text) !important; box-shadow: none !important; text-align: left; font: 600 15px 'Manrope', sans-serif; }
+html[data-w95-variant="levels"] .sc-row span { min-width: 0; overflow-wrap: anywhere; }
+html[data-w95-variant="levels"] .sc-row b, html[data-w95-variant="levels"] .sc-row small { display: block; font-weight: 600; }
+html[data-w95-variant="levels"] .sc-row em, html[data-w95-variant="levels"] .sc-sub em { font: 600 14px 'Unbounded', sans-serif; white-space: nowrap; }
+html[data-w95-variant="levels"] .sc-row em.is-income { color: var(--w95-income); }
+html[data-w95-variant="levels"] .sc-note { font-size: 13px; color: var(--w95-muted); }
+html[data-w95-variant="levels"] .sc-note.is-warn { color: var(--lv-warn); }
+html[data-w95-variant="levels"] .sc-bars { display: flex; gap: 10px; align-items: flex-end; margin-top: 16px; }
+html[data-w95-variant="levels"] .sc-bars div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--w95-muted); white-space: nowrap; }
+html[data-w95-variant="levels"] .sc-bars i { width: 100%; border-radius: 8px; background: #8c9be8; }
+html[data-w95-variant="levels"] .sc-bars .today i { background: var(--lv-fill); }
+html[data-w95-variant="levels"] .sc-pair { display: flex; gap: 8px; }
+html[data-w95-variant="levels"] body .sc-pair .sc-btn { flex: 1; }
+html[data-w95-variant="levels"] .sc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; }
+html[data-w95-variant="levels"] body .sc-sub-name { flex: 1; min-width: 100px; width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--w95-text) !important; box-shadow: none !important; text-align: left; font: 600 15px 'Manrope', sans-serif; }
+html[data-w95-variant="levels"] .sc-sub-name b, html[data-w95-variant="levels"] .sc-sub-name small { display: block; font-weight: 600; }
+html[data-w95-variant="levels"] .sc-sub .sc-pair { flex: 1 0 100%; }
+html[data-w95-variant="levels"] body #entry .entry-win { width: min(460px, 100%); height: 100%; max-height: 100%; border: 0; box-shadow: none; background: var(--w95-desktop); }
+html[data-w95-variant="levels"] body #entry .entry-bar { background: none; color: var(--w95-text); font-family: 'Unbounded', sans-serif; padding: 12px 16px 4px; }
+html[data-w95-variant="levels"] body #entry .entry-body { gap: 8px; }
+html[data-w95-variant="levels"] body #entry button { border: 0; border-radius: 16px; box-shadow: none; background: var(--lv-card); min-height: 48px; }
+html[data-w95-variant="levels"] body #entry button.is-on { background: var(--lv-fill); color: #fff !important; box-shadow: none; }
+html[data-w95-variant="levels"] body #entry input, html[data-w95-variant="levels"] body #entry select { border: 1px solid var(--w95-grid); border-radius: 14px; background: var(--lv-card); }
+html[data-w95-variant="levels"] body #entry #amount { border: 0; background: none; text-align: center; font: 600 38px 'Unbounded', sans-serif !important; height: 58px; }
+html[data-w95-variant="levels"] body #entry .entry-keys button { min-height: 44px; font: 600 20px 'Unbounded', sans-serif; }
+html[data-w95-variant="levels"] body #entry .entry-save { background: var(--lv-fill) !important; color: #fff !important; border-radius: 20px; min-height: 54px; }
+html[data-w95-variant="levels"] .sc-foot { display: none; }
+@media (min-width: 900px) {
+  html[data-w95-variant="levels"] .sc-foot { display: block; padding-top: 12px; }
+  html[data-w95-variant="levels"] body .sc-foot .sc-btn { width: 100% !important; background: var(--lv-fill) !important; color: #fff !important; border: 0 !important; }
+}
+@media (max-width: 359px) {
+  html body .sc .p95-tabs { padding-left: 3px; padding-right: 3px; }
+  html body .sc .p95-tabs button { font-size: 12px; padding: 0 !important; letter-spacing: -.2px; }
+}

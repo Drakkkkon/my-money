@@ -285,7 +285,7 @@ function startThemeId() {
     let id = '';
     try {
         id = localStorage.getItem(THEME_KEY) || '';
-        if (!id || !localStorage.getItem('finance_levels_done')) { id = 'levels'; localStorage.setItem(THEME_KEY, id); }
+        if (!['levels', 'props95'].includes(id) || !localStorage.getItem('finance_levels_done')) { id = 'levels'; localStorage.setItem(THEME_KEY, id); }
         localStorage.setItem('finance_levels_done', '1');
     } catch (e) {}
     return id || 'levels';
@@ -333,7 +333,10 @@ function shadeColor(hex, factor) {
     return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
 }
 
+// 4.28.0: остались две темы. Любой прежний выбор (в том числе своя тема) заменяется основной
+const MM_THEMES = ['levels', 'props95'];
 function applyTheme(id, opts = {}) {
+    if (!MM_THEMES.includes(id)) id = 'levels';
     applyResolvedTheme(resolveTheme(id), opts);
 }
 
@@ -478,37 +481,10 @@ function themeSwatchHtml(t) {
 }
 
 // Выбор темы в настройках: папки по стилям, внутри — мини-окошки тем. Папки нарисованы в стиле текущей темы.
-function renderThemePicker({ animate = false, origin = '' } = {}) {
+function renderThemePicker() {
     const box = document.getElementById('theme-picker');
     if (!box) return;
-    const folders = themeFolders();
-    if (openThemeFolder && !folders.some(f => f.id === openThemeFolder)) openThemeFolder = null;
-    const cur = resolveTheme(currentThemeId);
-
-    const folderHtml = folders.map(f => {
-        const open = f.id === openThemeFolder;
-        return `<button type="button" class="theme-folder${open ? ' is-open' : ''}${open && animate ? ' tf-anim' : ''}${f.id === cur.folder ? ' is-current' : ''}${f.user ? ' is-user' : ''}" data-folder="${themeEsc(f.id)}" onclick="toggleThemeFolder(this.dataset.folder, this)" aria-expanded="${open}">
-            ${THEME_FOLDER_ICON}<span class="tf-name">${themeEsc(f.name)}</span><span class="tf-count">${themeCountLabel(themesInFolder(f.id).length)}</span>
-        </button>`;
-    }).join('');
-
-    let panel = '';
-    const openFolder = folders.find(f => f.id === openThemeFolder);
-    if (openFolder) {
-        const items = themesInFolder(openFolder.id);
-        panel = `<div class="theme-folder-panel${animate ? ' is-opening' : ''}" id="theme-folder-panel" role="region" aria-label="Папка ${themeEsc(openFolder.name)}"${origin ? ` style="--tf-origin:${origin}"` : ''}>
-            <div class="tf-panel-head">${THEME_FOLDER_ICON}<b class="tf-panel-title">${themeEsc(openFolder.name)}</b>
-                <button type="button" class="tf-panel-close" onclick="toggleThemeFolder(null)" aria-label="Закрыть папку" title="Закрыть папку"><span class="material-icons">close</span></button>
-            </div>
-            <div class="theme-picker">${items.length ? items.map(themeSwatchHtml).join('') : '<p class="hint">Папка пуста</p>'}</div>
-        </div>`;
-    }
-
-    const actions = `<div class="theme-actions">
-        <button type="button" class="btn-primary" onclick="openThemeEditor()"><span class="material-icons">palette</span> Создать тему на основе текущей</button>
-        ${cur.custom ? `<button type="button" class="btn-secondary" onclick="openThemeEditor(currentThemeId)"><span class="material-icons">edit</span> Изменить «${themeEsc(cur.name)}»</button>` : ''}
-    </div>`;
-    box.innerHTML = `<div class="theme-folders">${folderHtml}</div>${panel}${actions}`;
+    box.innerHTML = `<div class="theme-picker">${MM_THEMES.map(id => themeSwatchHtml(resolveTheme(id))).join('')}</div>`;
 }
 
 // Открыть / закрыть папку с анимацией (не дольше 0,35 с)

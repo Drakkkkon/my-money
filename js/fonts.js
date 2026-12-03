@@ -328,7 +328,7 @@ function renderFontSettings() {
             </select>
         </label>`;
     box.innerHTML = `
-        <p class="hint">Сейчас группа тем: <b>${escapeHtml(groupName)}</b>. Выбор запоминается для каждой группы отдельно.</p>
+        <p class="hint">Выбранные шрифты действуют в обеих темах.</p>
         ${select('ui', p.ui, 'Заголовки, кнопки и меню')}
         ${select('text', p.text, 'Текст, суммы и даты')}
         <div class="font-gallery">
