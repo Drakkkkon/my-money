@@ -4,7 +4,7 @@
 // Важно: запрос самой страницы (navigate) нельзя пересоздавать с параметрами — браузер выдаёт ошибку,
 // и раньше из-за этого всегда открывалась старая копия index.html из кэша (в установленном приложении
 // старая страница + новые скрипты ломали запуск). Теперь страница запрашивается по адресу.
-const CACHE = 'my-money-v47';
+const CACHE = 'my-money-v48';
 const CORE = [
     './',
     'index.html',
@@ -91,8 +91,6 @@ const CORE = [
     'vendor/exceljs.min.js',
     'vendor/pdfmake.min.js',
     'vendor/vfs_fonts.min.js',
-    'vendor/pdf.min.js',
-    'vendor/pdf.worker.min.js',
     'vendor/jszip.min.js',
     'vendor/firebase-app-compat.js',
     'vendor/firebase-auth-compat.js',
