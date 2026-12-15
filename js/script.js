@@ -3,9 +3,9 @@
 // Заглушки на случай, если какой-то из файлов js/*.js не загрузился (нет сети, старая копия страницы):
 // приложение должно запуститься в любом случае, просто без этой части.
 ['playSound', 'playStartupChime', 'renderSoundSettings', 'applySavedTheme',
-    'openSoundPicker', 'initW95Scrollbars', 'renderAllQuotes',
-    'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'renderSoundLibrary',
-    'renderBank', 'renderNotifySettings', 'openSubReminders', ]
+    'openSoundPicker', 'initW95Scrollbars', 'renderGoals', 'migrateLegacyGoal', 'runGoalAutoSave', 'renderAllQuotes',
+    'onQuotesTabShown', 'renderAllIconSettings', 'renderCategoryTiles', 'enhanceCards', 'applyHeaderPrefs', 'renderSoundLibrary',
+    'renderShoppingAndPrices', 'renderPrices', 'renderBank', 'renderNotifySettings', 'openSubReminders', 'renderSplashExtra']
     .forEach(name => { if (typeof window[name] !== 'function') window[name] = function () {}; });
 if (typeof window.historyCategoryHtml !== 'function') window.historyCategoryHtml = name => `<strong>${escapeHtml(name || 'Без категории')}</strong>`;
 if (typeof window.getFormComment !== 'function') window.getFormComment = function () { return ''; };
@@ -32,16 +32,14 @@ let legacyObEntries = [];  // finance_oldbook
 let legacyObLinks = [];    // finance_ob_links
 let customCategories = []; // свои категории пользователя: [{ id, name }]
 let myChart = null;
-// Прежние цели (раздел убран в 4.22.0): только хранятся и синхронизируются, чтобы ничего не пропало
-let goalsList = [];
-try { goalsList = JSON.parse(localStorage.getItem('finance_goals') || '[]') || []; } catch (e) {}
-if (!Array.isArray(goalsList)) goalsList = [];
-function saveGoalsLocal() { try { localStorage.setItem('finance_goals', JSON.stringify(goalsList)); } catch (e) {} }
 
 window.onload = function() {
     // Слайдер разблокировки — первым: заставка не должна «зависнуть», даже если что-то ниже сломается
+    safeStep('слайдер', initSlider);
     safeStep('данные', loadData);
+    safeStep('старая цель', migrateLegacyGoal);
     safeStep('перенос лимита', checkDailyRollover);
+    safeStep('автосписание на цели', () => runGoalAutoSave(false));
 
     let dtInput = document.getElementById('tx-datetime');
     if (dtInput) dtInput.value = almatyIsoNow();
@@ -65,6 +63,8 @@ window.onload = function() {
 function fillProfileInput() {
     const input = document.getElementById('profile-name');
     if (input && document.activeElement !== input) input.value = profileName;
+    const greet = document.getElementById('splash-greeting');
+    if (greet) updateSplashClock();
 }
 
 function saveProfileName() {
@@ -74,7 +74,7 @@ function saveProfileName() {
     updateUI(true);
     fillProfileInput();
     alert(value
-        ? `Имя «${value}» сохранено.` + (isCloudConnected() ? ' Оно сохранится и в вашем аккаунте My Money.' : ' Войдите в аккаунт My Money, чтобы оно сохранилось в аккаунте.')
+        ? `Имя «${value}» сохранено.` + (isCloudConnected() ? ' Оно сохранится и в вашем аккаунте Google.' : ' Войдите через Google, чтобы оно сохранилось в аккаунте.')
         : 'Имя удалено.');
 }
 
@@ -172,7 +172,25 @@ function checkDailyRollover() {
         return;
     }
     
-    if (lastDate !== today) {
+    if (lastDate !== today && manualLimit > 0) {
+        let dayExpenses = transactions
+            .filter(t => getTxDateStr(t.date) === lastDate && t.type === 'expense' && !t.isSystem)
+            .reduce((sum, t) => sum + t.amount, 0);
+            
+        let saved = manualLimit - dayExpenses;
+        
+        if (saved > 0 && (priorityGoal.amount > 0 || (typeof goalsList !== 'undefined' && goalsList.length > 0))) {
+            savings += saved;
+            transactions.push({
+                id: Date.now().toString(),
+                type: 'expense',
+                amount: saved,
+                category: 'Автоперенос в копилку (остаток лимита)',
+                date: lastDate + 'T23:59',
+                isSystem: true
+            });
+            updateUI(true);
+        }
         localStorage.setItem('finance_lastDate', today);
     }
 }
@@ -180,14 +198,37 @@ function checkDailyRollover() {
 function updateUI(pushToCloud = false) {
     saveDataLocally();
 
+    let balance = transactions.reduce((acc, tx) => tx.type === 'income' ? acc + tx.amount : acc - tx.amount, 0);
+    
+    let elBalance = document.getElementById('balance');
+    let elSavings = document.getElementById('savings');
+    let elLimitDisp = document.getElementById('daily-limit-display');
+
+    if (elBalance) elBalance.innerText = `${balance.toFixed(0)} ₸`;
+    if (elSavings) elSavings.innerText = `${savings.toFixed(0)} ₸`;
+    if (elLimitDisp) elLimitDisp.innerText = manualLimit > 0 ? `${manualLimit} ₸` : 'Не установлен';
+
     renderTransactions();
     renderSubscriptions();
+    if(typeof renderSalaryList === "function") renderSalaryList();
+    renderGoals();
+    generateReport();
     renderStatistics();
     renderCategorySettings();
     renderAllIconSettings();
+    if (typeof renderWelcomeSettings === 'function') {
+        const wb = document.getElementById('welcome-settings');
+        if (!(wb && wb.contains(document.activeElement))) renderWelcomeSettings();
+        applyWelcome();
+    }
+    renderAllQuotes();
+    applyHeaderPrefs();
     renderSoundLibrary();
+    renderShoppingAndPrices();
+    renderBank();
+    renderSplashExtra();
 
-    // Если флаг pushToCloud true, изменения отправляются в аккаунт (с небольшой задержкой, пачкой)
+    // Если флаг pushToCloud true, изменения отправляются на Google Диск (с небольшой задержкой, пачкой)
     if (pushToCloud) scheduleCloudSync();
 }
 
@@ -249,7 +290,6 @@ function renderStatistics() {
 // Палитра в духе 16-цветной VGA: доход зелёный, расход красный
 const STAT_COLORS = { income: '#008000', expense: '#d00000', balance: '#000080' };
 const CATEGORY_PALETTE = ['#d00000', '#000080', '#008080', '#808000', '#800080', '#008000', '#ff8000', '#0000ff', '#ff00ff', '#800000', '#808080'];
-const LEVELS_PALETTE = ['#2443d8', '#e0915c', '#5a9c88', '#8777c4', '#7f92e8', '#c9a227', '#c2708a', '#6b8392', '#a8420a'];
 const statCharts = {};
 
 function shortDate(d) {
@@ -338,7 +378,7 @@ function renderCategoryList(elId, entries, total) {
     }
     el.innerHTML = entries.slice(0, 8).map(([name, sum], i) => {
         const pct = total > 0 ? Math.round(sum / total * 100) : 0;
-        return `<div class="cat-row"><span class="cat-dot" style="background:${(isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE)[i % (isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE).length]}"></span>` +
+        return `<div class="cat-row"><span class="cat-dot" style="background:${CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]}"></span>` +
             `<span class="cat-name">${escapeHtml(name)}</span><span class="cat-sum">${fmtMoney(sum)} ₸</span><span class="cat-pct">${pct}%</span></div>`;
     }).join('');
 }
@@ -354,8 +394,8 @@ function doughnutConfig(entries) {
             labels: labels.length ? labels : ['Нет данных'],
             datasets: [{
                 data: data.length ? data : [1],
-                backgroundColor: data.length ? labels.map((_, i) => { const p = isLevels() ? LEVELS_PALETTE : CATEGORY_PALETTE; return p[i % p.length]; }) : ['#c0c0c0'],
-                borderWidth: isLevels() ? 0 : 1,
+                backgroundColor: data.length ? labels.map((_, i) => CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]) : ['#c0c0c0'],
+                borderWidth: 1,
                 borderColor: '#000'
             }]
         },
@@ -453,27 +493,6 @@ function renderExtraCharts(todayStr) {
     });
 }
 
-// 4.25.0: в темах из папки «Новый вид» суммы с пробелами и дни называются словами; в остальных — как раньше
-function newLook() {
-    return ['v95clean', 'week', 'receipt', 'levels', 'props95'].includes(document.documentElement.getAttribute('data-w95-variant'));
-}
-// 4.26.0: основная тема «Уровни» (js/levels.js); 4.27.0: те же разделы в «Windows 95: свойства» (js/props95.js)
-function isLevels() {
-    return ['levels', 'props95'].includes(document.documentElement.getAttribute('data-w95-variant'));
-}
-function isProps() {
-    return document.documentElement.getAttribute('data-w95-variant') === 'props95';
-}
-function ntNum(n) {
-    return newLook() ? (Number(n) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : n;
-}
-function ntDayTitle(date, fallback) {
-    if (!newLook()) return fallback;
-    if (date === almatyIsoNow().slice(0, 10)) return 'Сегодня';
-    if (date === almatyIsoNow(-1).slice(0, 10)) return 'Вчера';
-    return fallback;
-}
-
 function renderTransactions() {
     const txList = document.getElementById('tx-list');
     if (!txList) return;
@@ -511,11 +530,11 @@ function renderTransactions() {
         let header = document.createElement('div');
         header.className = 'date-group-header';
         header.innerHTML = `
-            <h4>${ntDayTitle(date, fDate)}</h4>
+            <h4>${fDate}</h4>
             <p>
-                <span style="color:var(--income)">+${ntNum(g.income)}</span> 
-                <span style="color:var(--expense)">-${ntNum(g.expense)}</span> 
-                <span>Итог: <strong>${ntNum(g.endBalance)} ₸</strong></span>
+                <span style="color:var(--income)">+${g.income}</span> 
+                <span style="color:var(--expense)">-${g.expense}</span> 
+                <span>Итог: <strong>${g.endBalance} ₸</strong></span>
             </p>
         `;
         txList.appendChild(header);
@@ -523,14 +542,15 @@ function renderTransactions() {
         g.items.reverse().forEach(tx => {
             let sign = tx.type === 'income' ? '+' : '-';
             let timeStr = (tx.date && tx.date.includes('T')) ? ` <span style="font-size:12px;color:var(--text-muted);">${tx.date.split('T')[1]}</span>` : '';
-            let commentStr = (tx.comment ? `<span class="tx-comment">${escapeHtml(tx.comment)}</span>` : '');
+            let commentStr = (tx.comment ? `<span class="tx-comment">${escapeHtml(tx.comment)}</span>` : '')
+                + (typeof receiptPhotoHtml === 'function' ? receiptPhotoHtml(tx) : ''); // фото чека на Google Диске
             let div = document.createElement('div');
             div.className = `tx-item ${tx.type}`;
             div.innerHTML = `
                 <div class="tx-info">
                     <span class="tx-cat">${historyCategoryHtml(tx.category)}</span><br>${timeStr}${commentStr}
                 </div>
-                <strong class="tx-amount ${tx.type === 'income' ? 'amount-income' : 'amount-expense'}" style="font-size: 15px;">${sign}${ntNum(tx.amount)} ₸${typeof txOrigAmountHtml === 'function' ? txOrigAmountHtml(tx) : ''}</strong>
+                <strong class="tx-amount ${tx.type === 'income' ? 'amount-income' : 'amount-expense'}" style="font-size: 15px;">${sign}${tx.amount} ₸${typeof txOrigAmountHtml === 'function' ? txOrigAmountHtml(tx) : ''}</strong>
                 ${tx.isSystem ? '' : `
                 <div class="tx-actions">
                     <button type="button" onclick="editTx('${tx.id}')"><span class="material-icons" style="font-size:18px;">edit</span></button>
@@ -606,9 +626,7 @@ function renderSubscriptions() {
         return;
     }
 
-    const dueIn = s => { const d = Number(almatyIsoNow().slice(8, 10)); return ((Number(s.day) || 1) - d + 31) % 31; };
-    const list = isLevels() ? [...subscriptions].sort((a, b) => dueIn(a) - dueIn(b)) : subscriptions;
-    list.forEach(sub => {
+    subscriptions.forEach(sub => {
         let div = document.createElement('div');
         div.className = 'sub-item';
         div.innerHTML = `
@@ -617,7 +635,7 @@ function renderSubscriptions() {
                 <span style="font-size: 12px; color: var(--text-muted);">${sub.time ? `Списание: ${sub.day}-го числа каждого месяца в ${escapeHtml(sub.time)}` : `Списание: ${sub.day}-го числа каждого месяца`}</span>
                 ${typeof subReminders === 'function' ? `<span class="sub-remind-info"><span class="material-icons">notifications</span> ${escapeHtml(remindersLabel(subReminders(sub)))}</span>` : ''}
             </div>
-            <strong style="font-size: 16px; color: var(--expense);">-${ntNum(sub.amount)} ₸</strong>
+            <strong style="font-size: 16px; color: var(--expense);">-${sub.amount} ₸</strong>
             <div class="sub-actions">
                 <button type="button" class="pay-btn" onclick="paySub('${sub.id}')"><span class="material-icons" style="font-size:16px;">check</span> Списать</button>
                 <button type="button" onclick="openSubReminders('${sub.id}')" title="Время и напоминания" aria-label="Время списания и напоминания"><span class="material-icons" style="font-size:18px;">notifications</span></button>
@@ -635,12 +653,12 @@ function saveTx(type) {
 
     if (!amountEl || !categoryEl || !datetimeEl) return;
 
-    const amount = parseFloat(String(amountEl.value).replace(',', '.'));
-    const category = categoryEl.value.trim() || 'Без категории';
-    const datetime = datetimeEl.value || almatyIsoNow();
-
-    if (!(amount > 0)) {
-        alert('Введите сумму.');
+    const amount = parseFloat(amountEl.value);
+    const category = categoryEl.value.trim();
+    const datetime = datetimeEl.value; 
+    
+    if (!amount || !category || !datetime) {
+        alert('Заполните все поля!');
         return;
     }
     
@@ -662,20 +680,32 @@ function deleteTx(id) {
 }
 
 function editTx(id) {
-    const tx = transactions.find(t => t.id === id);
-    if (!tx) return;
-    const el = i => document.getElementById(i);
-    // запись в другой валюте редактируется в исходной валюте
-    const foreign = tx.currency && tx.currency !== 'KZT' && tx.origAmount;
-    window.mmOpenEntry(tx.type);
-    el('edit-id').value = tx.id;
-    el('tx-datetime').value = (tx.date && tx.date.includes('T')) ? tx.date : (tx.date + 'T00:00');
-    el('amount').value = foreign ? tx.origAmount : tx.amount;
-    if (typeof setTxCurrency === 'function') setTxCurrency(foreign ? tx.currency : 'KZT');
-    el('category').value = tx.category;
-    setFormComment('tx', tx.comment || '');
-    renderCategoryTiles();
-    window.mmEntrySync();
+    let tx = transactions.find(t => t.id === id);
+    if(tx) {
+        let editIdEl = document.getElementById('edit-id');
+        let dtEl = document.getElementById('tx-datetime');
+        let amountEl = document.getElementById('amount');
+        let catEl = document.getElementById('category');
+        let addBtns = document.getElementById('add-btns');
+        let saveEditBtn = document.getElementById('save-edit-btn');
+
+        if (editIdEl) editIdEl.value = tx.id;
+        if (dtEl) dtEl.value = (tx.date && tx.date.includes('T')) ? tx.date : (tx.date + 'T00:00');
+        // запись в другой валюте редактируется в исходной валюте
+        const foreign = tx.currency && tx.currency !== 'KZT' && tx.origAmount;
+        if (amountEl) amountEl.value = foreign ? tx.origAmount : tx.amount;
+        if (typeof setTxCurrency === 'function') setTxCurrency(foreign ? tx.currency : 'KZT');
+        if (catEl) catEl.value = tx.category;
+        setFormComment('tx', tx.comment || '');
+        renderCategoryTiles();
+
+        if (addBtns) addBtns.style.display = 'none';
+        if (saveEditBtn) saveEditBtn.style.display = 'flex';
+        { const ec = document.querySelector('.forms.card'); if (ec) ec.classList.add('is-editing'); } // при правке запись показывается целиком, даже в «Маленьком» размере
+        
+        let mainWrap = document.querySelector('.main-wrapper');
+        if (mainWrap) mainWrap.scrollTo(0, 0);
+    }
 }
 
 function saveEdit() {
@@ -687,14 +717,11 @@ function saveEdit() {
     if (!editIdEl || !amountEl || !categoryEl || !datetimeEl) return;
 
     const id = editIdEl.value;
-    const amount = parseFloat(String(amountEl.value).replace(',', '.'));
-    const category = categoryEl.value.trim() || 'Без категории';
+    const amount = parseFloat(amountEl.value);
+    const category = categoryEl.value.trim();
     const datetime = datetimeEl.value;
     
-    if (!(amount > 0) || !datetime) {
-        alert('Введите сумму и дату.');
-        return;
-    }
+    if (!amount || !category || !datetime) return;
     
     let tx = transactions.find(t => t.id === id);
     if(tx) {
@@ -707,8 +734,6 @@ function saveEdit() {
             Object.assign(tx, conv.extra);
             tx.amount = conv.amount;
         }
-        const typeBtn = document.querySelector('#entry [data-type].is-on');
-        if (typeBtn) tx.type = typeBtn.dataset.type;
         tx.category = category;
         tx.date = datetime;
         const comment = getFormComment('tx');
@@ -720,19 +745,91 @@ function saveEdit() {
 }
 
 function clearForm() {
-    const el = i => document.getElementById(i);
-    ['amount', 'category', 'edit-id'].forEach(i => { if (el(i)) el(i).value = ''; });
+    let amountEl = document.getElementById('amount');
+    let categoryEl = document.getElementById('category');
+    let editIdEl = document.getElementById('edit-id');
+    let addBtns = document.getElementById('add-btns');
+    let saveEditBtn = document.getElementById('save-edit-btn');
+    let dtEl = document.getElementById('tx-datetime');
+
+    if (amountEl) amountEl.value = '';
+    if (categoryEl) categoryEl.value = '';
+    if (editIdEl) editIdEl.value = '';
     setFormComment('tx', '');
-    if (el('tx-datetime')) el('tx-datetime').value = almatyIsoNow();
+    if (addBtns) addBtns.style.display = 'flex';
+    if (saveEditBtn) saveEditBtn.style.display = 'none';
+    { const ec = document.querySelector('.forms.card'); if (ec) ec.classList.remove('is-editing'); }
+    
+    if (dtEl) {
+        dtEl.value = almatyIsoNow();
+    }
     renderCategoryTiles();
     if (typeof setTxCurrency === 'function') setTxCurrency('KZT'); // валюта по умолчанию — тенге
     const voiceBox = document.getElementById('voice-result');
     if (voiceBox) voiceBox.hidden = true;
 }
 
+function generateReport() {
+    let reportSelect = document.getElementById('report-type');
+    const tbody = document.getElementById('report-tbody');
+    if (!reportSelect || !tbody) return;
+
+    let type = reportSelect.value;
+    tbody.innerHTML = '';
+    
+    let groups = {};
+    
+    transactions.forEach(tx => {
+        if(tx.isSystem) return; 
+        let dt = (tx.date && tx.date.includes('T')) ? tx.date : ((tx.date || '') + 'T00:00');
+        let key = '';
+        
+        if (type === 'days') {
+            key = dt.split('T')[0];
+        } else if (type === 'hours') {
+            let parts = dt.split('T');
+            let hour = (parts[1] || '00:00').split(':')[0];
+            key = `${parts[0]} ${hour}:00`;
+        } else if (type === 'weeks') {
+            let dateObj = new Date(dt);
+            if (isNaN(dateObj)) return;
+            let d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+            let dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            let yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+            let weekNo = Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+            key = `Нед. ${weekNo} (${d.getUTCFullYear()})`;
+        }
+        
+        if(!groups[key]) groups[key] = { inc: 0, exp: 0 };
+        if(tx.type === 'income') groups[key].inc += tx.amount;
+        else groups[key].exp += tx.amount;
+    });
+    
+    let sortedKeys = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+    
+    if (sortedKeys.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Нет данных</td></tr>';
+        return;
+    }
+    
+    sortedKeys.forEach(k => {
+        let g = groups[k];
+        let total = g.inc - g.exp;
+        let sign = total > 0 ? '+' : '';
+        
+        tbody.innerHTML += `<tr>
+            <td>${k}</td>
+            <td style="color:var(--income)">${g.inc}</td>
+            <td style="color:var(--expense)">${g.exp}</td>
+            <td style="font-weight:bold;">${sign}${total}</td>
+        </tr>`;
+    });
+}
+
 // --- ВЫГРУЗКА ФАЙЛОВ (Excel / JSON) ---
 // 4.16.0: категория и подкатегория — отдельные столбцы («Семья: Отец» → «Семья» | «Отец»)
-const EXPORT_COLUMNS = ['Дата', 'Время', 'Тип', 'Категория', 'Подкатегория', 'Комментарий', 'Сумма', 'ИТОГО'];
+const EXPORT_COLUMNS = ['Дата', 'Время', 'Тип', 'Категория', 'Подкатегория', 'Комментарий', 'Сумма', 'ИТОГО ЗА ВСЁ ВРЕМЯ'];
 const EXPORT_AMOUNT_COLS = [6, 7]; // номера числовых колонок (Сумма, Итого)
 
 function isMobileDevice() {
@@ -741,7 +838,7 @@ function isMobileDevice() {
 }
 
 // Строки таблицы выгрузки: kind = income | expense | day | total. Используются и для .xlsx, и для просмотра/копирования.
-function buildExportRows(list = transactions, totalLabel = 'ИТОГО ЗА ВСЁ ВРЕМЯ') {
+function buildExportRows(list = transactions) {
     const rows = [];
     const sortedTx = [...list].sort((a,b) => new Date((a.date||'').replace('T', ' ')) - new Date((b.date||'').replace('T', ' ')));
     let currentDate = null;
@@ -777,7 +874,7 @@ function buildExportRows(list = transactions, totalLabel = 'ИТОГО ЗА ВС
     if (currentDate !== null) {
         rows.push({ kind: 'day', cells: ['ИТОГО ЗА ДЕНЬ', '', '', '', '', '', dailyTotal, ''] });
         // Общий чистый итог за всё время находится в отдельном последнем столбце.
-        rows.push({ kind: 'total', cells: [totalLabel, '', '', '', '', '', '', allTimeTotal] });
+        rows.push({ kind: 'total', cells: ['ИТОГО ЗА ВСЁ ВРЕМЯ', '', '', '', '', '', '', allTimeTotal] });
     }
     return rows;
 }
@@ -828,7 +925,7 @@ function loadExcelLibrary() {
     if (typeof ExcelJS !== 'undefined') return Promise.resolve(true);
     return new Promise(resolve => {
         const s = document.createElement('script');
-        s.src = 'vendor/exceljs.min.js';
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js';
         s.onload = () => resolve(typeof ExcelJS !== 'undefined');
         s.onerror = () => resolve(false);
         document.head.appendChild(s);
@@ -974,18 +1071,14 @@ function closeExportSheet() {
 }
 
 async function exportExcel(options = {}) {
-    // 4.17.0: кнопка «Скачать Excel» сначала открывает окно выбора периода и категорий (js/exportdlg.js);
-    // авто-выгрузка в 23:00 (silent) — как раньше, все записи
-    if (!options.list && !options.silent && typeof openExportDialog === 'function') { openExportDialog('xlsx'); return; }
     const silent = !!options.silent;
-    const list = options.list || transactions;
-    const rows = buildExportRows(list, options.totalLabel);
+    const rows = buildExportRows();
     if (rows.length === 0) {
         if (!silent) alert('Нет записей для выгрузки.');
         return;
     }
 
-    const fileName = exportFileName('xlsx', options.suffix || '');
+    const fileName = exportFileName('xlsx');
     let result = null;
     try {
         if (!(await loadExcelLibrary())) throw new Error('ExcelJS не загружен');
@@ -1010,8 +1103,8 @@ async function exportExcel(options = {}) {
                 : 'Не удалось сформировать файл .xlsx (нет интернета для библиотеки выгрузки). Скопируйте таблицу и вставьте её в Excel или Google Таблицы.',
         tableHtml: preview.tableHtml,
         copyText: preview.tsv,
-        retry: result === 'downloaded' ? () => exportExcel({ ...options, list, silent: true }) : null,
-        actions: result === 'unsupported' ? [] : [{ label: 'Скачать PDF (A4)', icon: 'picture_as_pdf', onClick: () => exportPdf({ ...options, list }) }]
+        retry: result === 'downloaded' ? () => exportExcel({ silent: true }) : null,
+        actions: result === 'unsupported' ? [] : [{ label: 'Скачать PDF (A4)', icon: 'picture_as_pdf', onClick: () => exportPdf() }]
     });
 }
 
@@ -1030,8 +1123,8 @@ function buildExportPreview(rows) {
 // --- PDF (A4) ---
 // pdfmake со встроенным шрифтом Roboto (кириллица). PDF — стандартный формат A4, открывается на любом устройстве.
 const PDFMAKE_URLS = [
-    'vendor/pdfmake.min.js',
-    'vendor/vfs_fonts.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js'
 ];
 const scriptPromises = {};
 
@@ -1108,6 +1201,7 @@ function buildPdfDefinition(rows, list = transactions, title = 'My Money — в�
                     { stack: [{ text: 'Доходы', style: 'muted' }, { text: fmtMoney(income) + ' тг', style: 'kpi', color: '#1b5e20' }] },
                     { stack: [{ text: 'Расходы', style: 'muted' }, { text: fmtMoney(expense) + ' тг', style: 'kpi', color: '#b71c1c' }] },
                     { stack: [{ text: 'Баланс', style: 'muted' }, { text: fmtMoney(balance) + ' тг', style: 'kpi' }] },
+                    { stack: [{ text: 'Копилка', style: 'muted' }, { text: fmtMoney(savings) + ' тг', style: 'kpi' }] }
                 ],
                 margin: [0, 0, 0, 12]
             },
@@ -1130,11 +1224,8 @@ function buildPdfDefinition(rows, list = transactions, title = 'My Money — в�
     };
 }
 
-async function exportPdf(options = {}) {
-    // 4.17.0: сначала окно выбора периода и категорий (js/exportdlg.js)
-    if (!options.list && typeof openExportDialog === 'function') { openExportDialog('pdf'); return; }
-    const list = options.list || transactions;
-    const rows = buildExportRows(list, options.totalLabel);
+async function exportPdf() {
+    const rows = buildExportRows();
     if (rows.length === 0) {
         alert('Нет записей для выгрузки.');
         return;
@@ -1149,11 +1240,11 @@ async function exportPdf(options = {}) {
         alert('Не удалось загрузить модуль PDF. Проверьте подключение к интернету и попробуйте снова.');
         return;
     }
-    const fileName = exportFileName('pdf', options.suffix || '');
+    const fileName = exportFileName('pdf');
     let blob;
     try {
         blob = await new Promise((resolve, reject) => {
-            try { window.pdfMake.createPdf(buildPdfDefinition(rows, list, options.title || undefined)).getBlob(resolve); } catch (e) { reject(e); }
+            try { window.pdfMake.createPdf(buildPdfDefinition(rows)).getBlob(resolve); } catch (e) { reject(e); }
         });
     } catch (e) {
         console.error(e);
@@ -1186,14 +1277,8 @@ function saveSettings() {
     alert('Настройки сохранены!');
 }
 
-// Прежние котировки, покупки и цены (разделы убраны в 4.23.0): только хранятся и синхронизируются
-const readList = key => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-let userQuotes = readList('finance_user_quotes');
-let shopList = readList('finance_shop');
-let priceRecords = readList('finance_prices');
-
 function saveDataLocally() {
-    stampLocalChanges(); // отметки изменений для слияния с аккаунтом (cloud.js)
+    stampLocalChanges(); // отметки изменений для слияния с Google Диском (cloud.js)
     try {
         localStorage.setItem('finance_profile_name', profileName);
         localStorage.setItem('finance_oldbook', JSON.stringify(legacyObEntries));
@@ -1202,10 +1287,9 @@ function saveDataLocally() {
         if (typeof saveCustomThemesLocal === 'function') saveCustomThemesLocal(); // свои темы (updatedAt ставит stampLocalChanges)
         if (typeof persistSoundState === 'function') persistSoundState(); // свои звуки, звуки тем, «Мои звуки»
         if (typeof saveGoalsLocal === 'function') saveGoalsLocal();
-        localStorage.setItem('finance_user_quotes', JSON.stringify(userQuotes));
+        if (typeof saveUserQuotesLocal === 'function') saveUserQuotesLocal();
         if (typeof saveUiPrefsLocal === 'function') saveUiPrefsLocal();
-        localStorage.setItem('finance_shop', JSON.stringify(shopList));
-        localStorage.setItem('finance_prices', JSON.stringify(priceRecords));
+        if (typeof saveShoppingLocal === 'function') saveShoppingLocal(); // список покупок и цены
         localStorage.setItem('finance_tx', JSON.stringify(transactions));
         localStorage.setItem('finance_subs', JSON.stringify(subscriptions));
         localStorage.setItem('finance_savings', savings.toString());
@@ -1215,7 +1299,7 @@ function saveDataLocally() {
 }
 
 async function exportBackup() {
-    const data = localSnapshot(); // полная копия: записи, подписки, категории, настройки
+    const data = { tx: transactions, subs: subscriptions, savings, limit: manualLimit, goal: priorityGoal, profile: { name: profileName } };
     const json = JSON.stringify(data);
     const fileName = exportFileName('json', '_backup');
     const result = await deliverFile(new Blob([json], { type: 'application/json' }), fileName);
@@ -1241,44 +1325,30 @@ function importBackup(e) {
     reader.onload = (event) => {
         try {
             const data = JSON.parse(event.target.result);
-            if (!Array.isArray(data.tx) && !Array.isArray(data.subs)) throw new Error('не та копия');
-            // добавляем только то, чего здесь нет: имеющиеся записи не удаляются и не меняются
-            const add = (cur, extra) => {
-                const have = new Set(cur.map(i => String(i.id)));
-                const fresh = asList(extra).filter(i => i.id && !have.has(String(i.id)));
-                return [cur.concat(fresh), fresh.length];
-            };
-            let n, s;
-            [transactions, n] = add(transactions, data.tx);
-            [subscriptions, s] = add(subscriptions, data.subs);
-            [customCategories] = add(customCategories, data.cats);
-            // прежние цели, котировки, покупки и цены тоже возвращаются (разделов нет, но данные хранятся)
-            [goalsList] = add(goalsList, data.goals);
-            [userQuotes] = add(userQuotes, data.quotes);
-            [shopList] = add(shopList, data.shop);
-            [priceRecords] = add(priceRecords, data.prices);
-            if (!savings && data.savings) savings = Number(data.savings) || 0;
-            if (!manualLimit && data.limit) manualLimit = Number(data.limit) || 0;
-            if (!profileName && data.profile && typeof data.profile.name === 'string') profileName = data.profile.name;
-            updateUI(true);
+            if(data.tx) transactions = data.tx;
+            if(data.subs) subscriptions = data.subs;
+            if(data.savings !== undefined) savings = data.savings;
+            if(data.limit !== undefined) manualLimit = data.limit;
+            if(data.goal) priorityGoal = data.goal;
+            if(data.profile && typeof data.profile.name === 'string') profileName = data.profile.name;
+            updateUI(true); // Автоматически отправится на Google Диск, если пользователь вошёл
             fillProfileInput();
-            alert(`Готово: добавлено записей — ${n}, подписок — ${s}. Всего записей: ${transactions.length}.`);
+            alert("Данные успешно загружены!");
         } catch (err) {
-            alert('Не удалось прочитать файл. Нужна копия My Money в формате .json.');
+            alert("Ошибка чтения файла!");
         }
-        e.target.value = '';
     };
     reader.readAsText(file);
 }
 
 function clearAllData() {
-    const warning = 'ВНИМАНИЕ!\n\nБудут удалены ВСЕ данные: записи, подписки, категории, лимит, ПИН-код и настройки оформления'
-        + (isCloudConnected() ? ', а также данные в вашем аккаунте и на других устройствах с ним' : '')
+    const warning = 'ВНИМАНИЕ!\n\nБудут удалены ВСЕ данные: записи, подписки, зарплаты, копилка, цель, лимит, ПИН-код и настройки оформления'
+        + (isCloudConnected() ? ', а также данные на вашем Google Диске и на других устройствах с этим аккаунтом' : '')
         + '.\nВосстановить их будет невозможно.\n\nВы точно хотите всё удалить?';
     if(confirm(warning)) {
-        // Вход в аккаунт и служебные данные синхронизации сохраняем, чтобы удаление дошло до облака
+        // Вход в Google и служебные данные синхронизации сохраняем, чтобы удаление дошло до Диска и других устройств
         const keep = {};
-        [...Object.values(CLOUD_KEYS), ...Object.values(ACCOUNT_KEYS)].forEach(k => { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; });
+        Object.values(CLOUD_KEYS).forEach(k => { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; });
         localStorage.clear();
         Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
         profileName = '';
@@ -1299,7 +1369,8 @@ function clearAllData() {
         if (typeof onCustomThemesChanged === 'function') { customThemes = []; onCustomThemesChanged(); }
         if (typeof clearCustomSoundsLocal === 'function') clearCustomSoundsLocal();
         if (typeof goalsList !== 'undefined') goalsList = [];
-        userQuotes = []; shopList = []; priceRecords = [];
+        if (typeof userQuotes !== 'undefined') userQuotes = [];
+        if (typeof shopList !== 'undefined') { shopList = []; priceRecords = []; }
         if (typeof setUiPrefs === 'function') setUiPrefs(null);
         renderMenus();
         updateUI(true);
@@ -1329,7 +1400,10 @@ function showTab(tabId, btn, navId) {
         if (mainWrapper) mainWrapper.scrollTop = 0;
     }
     
-    if (typeof pagesOnTabShown === 'function') pagesOnTabShown(tabId); // 4.9.0: меню Настроек, внутренние страницы (js/pages.js)
+    if (typeof applyCardSizes === 'function') setTimeout(applyCardSizes, 0); // колонки видимого раздела
+    if (typeof pagesOnTabShown === 'function') pagesOnTabShown(tabId); // 4.9.0: меню Настроек, страницы-блоки, блок баланса только на Стене (js/pages.js)
+    if (tabId === 'quotes') onQuotesTabShown();
+    if (tabId === 'prices') renderPrices(); // диаграмме нужен видимый холст
 
     // Подсвечиваем пункт в обоих меню (боковом и нижнем). navId — пункт «блок как страница» (pg:<id блока>), он живёт в том же разделе
     currentTabId = tabId;
@@ -1344,24 +1418,34 @@ function showTab(tabId, btn, navId) {
 // иначе не останется способа вернуть пункты обратно.
 const MENU_ITEMS = [
     { id: 'transactions', icon: 'list', label: 'Записи' },
+    { id: 'wall', icon: 'dashboard', label: 'Стена' },
     { id: 'subscriptions', icon: 'autorenew', label: 'Подписки' },
+    { id: 'salary', icon: 'payments', label: 'Зарплата' },
     { id: 'statistics', icon: 'pie_chart', label: 'Статистика' },
-    { id: 'limits', icon: 'speed', label: 'Лимиты' }, // только в теме «Уровни»
-
+    { id: 'reports', icon: 'bar_chart', label: 'Отчёты' },
+    { id: 'wishlist', icon: 'star', label: 'Цели' },
+    { id: 'quotes', icon: 'candlestick_chart', label: 'Котировки' },
+    { id: 'prices', icon: 'sell', label: 'Цены' },
     { id: 'settings', icon: 'settings', label: 'Настройки', locked: true }
 ];
 const MENU_KEY = 'finance_menu';
 let currentTabId = 'transactions';
-let currentNavId = 'transactions'; // выбранный пункт меню
+let currentNavId = 'transactions'; // выбранный пункт меню: id раздела или pg:<id блока>
+
+// 4.10.0: в режиме «страницы вместо блоков» (js/pages.js) в меню остаются эти три раздела и блоки-страницы, выбранные в Настройках
+const PAGES_MENU_BASE = ['transactions', 'wall', 'settings'];
+function menuPagesMode() { return typeof pagesActive === 'function' && pagesActive(); }
 
 function getMenuState() {
     let state = null;
     try { state = JSON.parse(localStorage.getItem(MENU_KEY) || 'null'); } catch (e) {}
-    const known = MENU_ITEMS.map(i => i.id).filter(id => id !== 'limits' || isLevels());
+    const known = MENU_ITEMS.map(i => i.id);
     let order = Array.isArray(state && state.order) ? state.order.filter(id => known.includes(id)) : [];
     known.forEach(id => { if (!order.includes(id)) order.push(id); }); // новые пункты из будущих версий
     let hidden = Array.isArray(state && state.hidden) ? state.hidden.filter(id => known.includes(id) && id !== 'settings') : [];
-    return { order: [...new Set(order)], hidden: [...new Set(hidden)] };
+    // блоки-страницы меню: id карточек, порядок — как добавлены
+    const pages = Array.isArray(state && state.pages) ? state.pages.filter(id => typeof id === 'string' && id && id.length < 80) : [];
+    return { order: [...new Set(order)], hidden: [...new Set(hidden)], pages: [...new Set(pages)] };
 }
 
 function saveMenuState(state) {
@@ -1373,24 +1457,38 @@ function menuItem(id) {
     return MENU_ITEMS.find(i => i.id === id);
 }
 
-// Пункты, которые сейчас видны в меню
+// Пункты, которые сейчас видны в меню: в обычном режиме — разделы как раньше; в режиме страниц — «Записи, Стена, Настройки»
+// и блоки-страницы (перед «Настройками»). Блок, которого сейчас нет (скрыт у администратора, убран со стены), пропускается.
 function menuNavItems(state = getMenuState()) {
-    const ids = state.order.filter(id => !state.hidden.includes(id));
-    if (isLevels()) {
-        const order = ['transactions', 'limits', 'statistics', 'subscriptions', 'settings'];
-        ids.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    let ids = state.order.filter(id => !state.hidden.includes(id));
+    const items = [];
+    if (menuPagesMode()) {
+        ids = ids.filter(id => PAGES_MENU_BASE.includes(id));
+        const pageItems = state.pages.map(cid => {
+            const info = typeof pagesCardInfo === 'function' ? pagesCardInfo(cid) : null;
+            return info ? { id: 'pg:' + cid, icon: info.icon, label: info.title, page: true, cardId: cid } : null;
+        }).filter(Boolean);
+        ids.forEach(id => {
+            if (id === 'settings') items.push(...pageItems);
+            items.push(menuItem(id));
+        });
+        if (!ids.includes('settings')) items.push(...pageItems);
+        return items.filter(Boolean);
     }
     return ids.map(menuItem).filter(Boolean);
 }
 
-function openMenuItem(id, btn) { return showTab(id, btn); }
+function openMenuItem(id, btn) {
+    if (String(id).indexOf('pg:') === 0 && typeof openBlockPage === 'function') return openBlockPage(String(id).slice(3));
+    return showTab(id, btn);
+}
 
 function renderMenus() {
     const state = getMenuState();
     const visible = menuNavItems(state);
     const navHtml = visible.map(it => {
         const id = it.id;
-        const label = it.label;
+        const label = it.page ? escapeHtml(it.label) : it.label;
         return `<button type="button" data-tab="${id}" class="${id === currentNavId ? 'active' : ''}" onclick="openMenuItem('${String(id).replace(/'/g, '')}', this)">` +
             `<span class="material-icons">${it.icon}</span><span class="nav-label">${label}</span></button>`;
     }).join('');
@@ -1414,7 +1512,10 @@ function renderMenuEditor(state = getMenuState()) {
     const hiddenList = document.getElementById('menu-hidden');
     const hiddenWrap = document.getElementById('menu-hidden-wrap');
     if (!list) return;
-    list.innerHTML = state.order.filter(id => !state.hidden.includes(id)).map(id => {
+    // в режиме «страницы вместо блоков» редактируем те пункты, что есть в меню: «Записи», «Стена», «Настройки»
+    const pagesMode = menuPagesMode();
+    const inMode = id => !pagesMode || PAGES_MENU_BASE.includes(id);
+    list.innerHTML = state.order.filter(id => !state.hidden.includes(id) && inMode(id)).map(id => {
         const it = menuItem(id);
         return `<li class="menu-row" data-id="${id}">
             <span class="material-icons drag-handle" title="Перетащить" aria-label="Перетащить">drag_indicator</span>
@@ -1425,7 +1526,7 @@ function renderMenuEditor(state = getMenuState()) {
                 : `<button type="button" class="menu-row-btn is-remove" onclick="hideMenuItem('${id}')" aria-label="Убрать из меню"><span class="material-icons">remove_circle_outline</span></button>`}
         </li>`;
     }).join('');
-    const hiddenIds = state.hidden;
+    const hiddenIds = state.hidden.filter(inMode);
     if (hiddenList && hiddenWrap) {
         hiddenWrap.style.display = hiddenIds.length ? '' : 'none';
         hiddenList.innerHTML = hiddenIds.map(id => {
@@ -1437,6 +1538,52 @@ function renderMenuEditor(state = getMenuState()) {
             </li>`;
         }).join('');
     }
+    renderMenuPagesEditor(state);
+}
+
+// «Блоки как страницы»: выбор блока из списка (по разделам) и добавленные блоки
+function renderMenuPagesEditor(state = getMenuState()) {
+    const box = document.getElementById('menu-pages-list');
+    const sel = document.getElementById('menu-page-select');
+    if (!box || !sel) return;
+    const blocks = typeof pagesAllBlocks === 'function' ? pagesAllBlocks() : [];
+    const byId = Object.fromEntries(blocks.map(b => [b.id, b]));
+    box.innerHTML = state.pages.map(cid => {
+        const b = byId[cid];
+        const info = b || (typeof pagesCardInfo === 'function' ? pagesCardInfo(cid) : null);
+        const icon = info ? info.icon : 'help_outline';
+        const title = info ? info.title : 'Блок недоступен';
+        return `<li class="menu-row" data-id="${escapeHtml(cid)}">
+            <span class="material-icons menu-row-icon">${escapeHtml(icon)}</span>
+            <span class="menu-row-label">${escapeHtml(title)}</span>
+            <button type="button" class="menu-row-btn is-remove" onclick="removeMenuPage('${String(cid).replace(/'/g, '')}')" aria-label="Убрать из меню"><span class="material-icons">remove_circle_outline</span></button>
+        </li>`;
+    }).join('');
+    const groups = [];
+    blocks.filter(b => !state.pages.includes(b.id)).forEach(b => {
+        let g = groups.find(x => x.tab === b.tab);
+        if (!g) { g = { tab: b.tab, label: b.tabLabel, items: [] }; groups.push(g); }
+        g.items.push(b);
+    });
+    sel.innerHTML = '<option value="">Выбрать блок…</option>' + groups.map(g =>
+        `<optgroup label="${escapeHtml(typeof tr === 'function' ? tr(g.label) : g.label)}">${g.items.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</optgroup>`).join('');
+    sel.value = '';
+}
+
+function addMenuPage(cardId) {
+    if (!cardId) return;
+    const state = getMenuState();
+    if (!state.pages.includes(cardId)) state.pages.push(cardId);
+    saveMenuState(state);
+    if (typeof playSound === 'function') playSound('click');
+}
+
+function removeMenuPage(cardId) {
+    const state = getMenuState();
+    state.pages = state.pages.filter(id => id !== cardId);
+    saveMenuState(state);
+    // страница, которую убрали из меню, закрывается: открываем «Записи»
+    if (currentNavId === 'pg:' + cardId) showTab('transactions');
 }
 
 function hideMenuItem(id) {
@@ -1562,6 +1709,85 @@ function initMenuDrag() {
     setInterval(keepGuard, 1000);
 })();
 
+// ЗАРПЛАТА
+function addSalary() {
+    let amountEl = document.getElementById('salary-amount');
+    let commentEl = document.getElementById('salary-comment');
+    if (!amountEl) return;
+    
+    let amount = parseFloat(amountEl.value);
+    let comment = commentEl ? commentEl.value.trim() : '';
+    
+    if (!amount || amount <= 0) {
+        alert('Введите корректную сумму!');
+        return;
+    }
+    
+    let datetimeNow = almatyIsoNow();
+
+    let categoryName = comment ? `Зарплата: ${comment}` : 'Зарплата';
+    
+    transactions.push({
+        id: Date.now().toString(),
+        type: 'income',
+        amount: amount,
+        category: categoryName,
+        date: datetimeNow,
+        isSalary: true // Флаг для сортировки в меню зарплаты
+    });
+    
+    if(amountEl) amountEl.value = '';
+    if(commentEl) commentEl.value = '';
+    
+    updateUI(true);
+    alert('Зарплата успешно зачислена!');
+}
+
+function renderSalaryList() {
+    const sList = document.getElementById('salary-list');
+    if (!sList) return;
+    sList.innerHTML = '';
+    
+    let salaryTxs = transactions.filter(t => t.isSalary || t.category.toLowerCase().includes('зарплата'));
+    
+    if (salaryTxs.length === 0) {
+        sList.innerHTML = '<p class="hint" style="text-align:center; padding: 20px;">Зачислений пока нет</p>';
+        return;
+    }
+    
+    let sortedTxs = [...salaryTxs].sort((a,b) => new Date((b.date||'').replace('T', ' ')) - new Date((a.date||'').replace('T', ' ')));
+    
+    let totalSalary = 0;
+    
+    sortedTxs.forEach(tx => {
+        totalSalary += tx.amount;
+        let dStr = (tx.date && tx.date.includes('T')) ? tx.date.split('T') : [tx.date, ''];
+        
+        let div = document.createElement('div');
+        div.className = 'sub-item'; // Используем стиль как у подписок для красоты
+        div.innerHTML = `
+            <div class="sub-info">
+                <strong>${tx.category}</strong><br>
+                <span style="font-size: 12px; color: var(--text-muted);">${dStr[0]} ${dStr[1]}</span>
+            </div>
+            <strong style="font-size: 16px; color: var(--income);">+${tx.amount} ₸</strong>
+            <div class="sub-actions">
+                <button type="button" onclick="deleteTx('${tx.id}')"><span class="material-icons" style="font-size:18px; color:#d32f2f;">delete</span></button>
+            </div>
+        `;
+        sList.appendChild(div);
+    });
+    
+    // Добавляем итог
+    let totalDiv = document.createElement('div');
+    totalDiv.style.marginTop = '15px';
+    totalDiv.style.paddingTop = '10px';
+    totalDiv.style.borderTop = '1px dashed #ccc';
+    totalDiv.style.textAlign = 'right';
+    totalDiv.innerHTML = `<strong>Всего получено: <span style="color:var(--income)">${totalSalary} ₸</span></strong>`;
+    sList.appendChild(totalDiv);
+}
+
 // Авто-выгрузка статистики каждый день в 23:00
 setInterval(() => {
     let [today, hhmm] = almatyIsoNow().split('T');
@@ -1572,7 +1798,7 @@ setInterval(() => {
             localStorage.setItem('finance_lastAutoExport', today);
             if (transactions.length > 0) {
                 exportExcel({ silent: true }); // Триггерим выгрузку Excel
-                scheduleCloudSync(); // Заодно синхронизация с аккаунтом
+                scheduleCloudSync(); // Заодно синхронизация с Google Диском
             }
         }
     }
@@ -1600,12 +1826,154 @@ function capitalizeRu(str) {
     return str ? str.charAt(0).toLocaleUpperCase('ru-RU') + str.slice(1) : str;
 }
 
+function updateSplashClock() {
+    const now = new Date();
+    const time = formatAlmaty({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, now);
+    const longDate = capitalizeRu(formatAlmaty({ weekday: 'long', month: 'long', day: 'numeric' }, now));
+
+    const timeEl = document.getElementById('splash-time');
+    const dateEl = document.getElementById('splash-date');
+    const greetEl = document.getElementById('splash-greeting');
+    if (timeEl) timeEl.textContent = time;
+    if (dateEl) dateEl.textContent = longDate;
+    if (greetEl) {
+        const hour = Number(formatAlmaty({ hour: '2-digit', hourCycle: 'h23' }, now));
+        let greeting = 'Доброй ночи!';
+        if (hour >= 5 && hour < 12) greeting = 'Доброе утро!';
+        else if (hour >= 12 && hour < 18) greeting = 'Добрый день!';
+        else if (hour >= 18 && hour < 23) greeting = 'Добрый вечер!';
+        const tr = typeof window.t === 'function' ? window.t : (s => s); // перевод (js/i18n.js)
+        const own = (typeof uiPrefs !== 'undefined' && uiPrefs.welcome && uiPrefs.welcome.text) || ''; // 4.14.0: своё приветствие (js/welcome.js)
+        greetEl.textContent = own || (profileName ? tr(greeting).replace('!', `, ${profileName}!`) : greeting);
+    }
+
+    // Правая колонка в блоке «Текущий баланс»
+    const hdrTime = document.getElementById('hdr-time');
+    const hdrDate = document.getElementById('hdr-date');
+    if (hdrTime) hdrTime.textContent = time;
+    if (hdrDate) hdrDate.textContent = capitalizeRu(formatAlmaty({ weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }, now));
+}
+
+const WEATHER_ICONS = [
+    [[0], 'wb_sunny'], [[1, 2], 'wb_cloudy'], [[3], 'cloud'], [[45, 48], 'foggy'],
+    [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], 'umbrella'],
+    [[71, 73, 75, 77, 85, 86], 'ac_unit'], [[95, 96, 99], 'thunderstorm']
+];
+function weatherIcon(code) {
+    const hit = WEATHER_ICONS.find(([codes]) => codes.includes(code));
+    return hit ? hit[1] : 'thermostat';
+}
+
+function setHeaderWeather(html) {
+    const el = document.getElementById('hdr-weather');
+    if (el) el.innerHTML = html;
+}
+
+let weatherRequestInFlight = false;
+let lastWeatherSuccess = 0;
+
+async function fetchWeather() {
+    const weatherEl = document.getElementById('splash-weather');
+    if (weatherRequestInFlight) return;
+
+    weatherRequestInFlight = true;
+    const previousMarkup = weatherEl ? weatherEl.innerHTML : '';
+    if (!lastWeatherSuccess) {
+        if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">thermostat</span> Алматы: загружаем погоду…';
+        setHeaderWeather('<span class="material-icons" aria-hidden="true">thermostat</span> загрузка…');
+    }
+
+    // timezone=GMT: время наблюдения приходит в UTC и переводится в UTC+5 здесь (см. ALMATY_UTC_OFFSET_HOURS).
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=43.2389&longitude=76.8897&current=temperature_2m,apparent_temperature,weather_code&timezone=GMT&temperature_unit=celsius';
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timeoutId = null;
+
+    try {
+        if (controller) timeoutId = setTimeout(() => controller.abort(), 12000);
+        const response = await fetch(url, {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' },
+            ...(controller ? { signal: controller.signal } : {})
+        });
+        if (!response.ok) throw new Error('Weather API HTTP ' + response.status);
+
+        const data = await response.json();
+        const current = data && data.current;
+        const temperature = Number(current && current.temperature_2m);
+        if (!current || !Number.isFinite(temperature)) throw new Error('No current weather data');
+
+        const code = Number(current.weather_code);
+        const descriptions = {
+            0: 'ясно', 1: 'преимущественно ясно', 2: 'переменная облачность', 3: 'пасмурно',
+            45: 'туман', 48: 'изморозь и туман', 51: 'слабая морось', 53: 'морось',
+            55: 'сильная морось', 56: 'слабая ледяная морось', 57: 'ледяная морось',
+            61: 'небольшой дождь', 63: 'дождь', 65: 'сильный дождь',
+            66: 'слабый ледяной дождь', 67: 'сильный ледяной дождь',
+            71: 'небольшой снег', 73: 'снег', 75: 'сильный снег', 77: 'снежные зёрна',
+            80: 'кратковременный дождь', 81: 'ливень', 82: 'сильный ливень',
+            85: 'снегопад', 86: 'сильный снегопад', 95: 'гроза',
+            96: 'гроза с небольшим градом', 99: 'гроза с сильным градом'
+        };
+        const feelsLike = Number(current.apparent_temperature);
+        const feelsText = Number.isFinite(feelsLike)
+            ? `, ощущается как ${Math.round(feelsLike)}°C` : '';
+        const observedMs = current.time ? Date.parse(String(current.time) + 'Z') : NaN;
+        const observedAt = Number.isFinite(observedMs)
+            ? formatAlmaty({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, new Date(observedMs))
+            : '';
+        const updatedText = observedAt ? ` · обновлено ${observedAt}` : '';
+        const description = descriptions[code] || 'текущая погода';
+        const tempText = `${temperature > 0 ? '+' : ''}${Math.round(temperature)}°C`;
+
+        if (weatherEl) {
+            weatherEl.innerHTML =
+                `<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">thermostat</span> ` +
+                `Алматы: ${Math.round(temperature)}°C, ${description}${feelsText}` +
+                `<span class="weather-updated" style="font-size:12px;opacity:.72;">${updatedText}</span>`;
+        }
+        setHeaderWeather(`<span class="material-icons" aria-hidden="true">${weatherIcon(code)}</span> Алматы ${tempText}, ${description}`);
+
+        lastWeatherSuccess = Date.now();
+    } catch (error) {
+        console.warn('Не удалось загрузить погоду Алматы:', error);
+        if (!lastWeatherSuccess) {
+            if (weatherEl) weatherEl.innerHTML = '<span class="material-icons" aria-hidden="true" style="vertical-align:middle;font-size:18px;">cloud_off</span> Алматы: нет соединения с погодным сервисом';
+            setHeaderWeather('<span class="material-icons" aria-hidden="true">cloud_off</span> погода недоступна');
+        } else if (weatherEl && previousMarkup && previousMarkup.includes('Алматы:') && !previousMarkup.includes('не удалось обновить')) {
+            weatherEl.innerHTML = previousMarkup + '<span style="font-size:12px;opacity:.7;"> · не удалось обновить</span>';
+        }
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+        weatherRequestInFlight = false;
+    }
+}
+
+// --- КУРСЫ ВАЛЮТ (тенге за 1 USD / EUR / RUB) ---
+// Несколько бесплатных источников без ключа, с поддержкой CORS: если один недоступен, берём следующий.
 const RATE_SOURCES = [
     { url: 'https://latest.currency-api.pages.dev/v1/currencies/kzt.json', parse: d => ({ usd: 1 / d.kzt.usd, eur: 1 / d.kzt.eur, rub: 1 / d.kzt.rub, date: d.date }) },
     { url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kzt.json', parse: d => ({ usd: 1 / d.kzt.usd, eur: 1 / d.kzt.eur, rub: 1 / d.kzt.rub, date: d.date }) },
     { url: 'https://open.er-api.com/v6/latest/KZT', parse: d => ({ usd: 1 / d.rates.USD, eur: 1 / d.rates.EUR, rub: 1 / d.rates.RUB, date: new Date(d.time_last_update_unix * 1000).toISOString().slice(0, 10) }) }
 ];
 let ratesRequestInFlight = false;
+
+function renderRates(rates, stale) {
+    const el = document.getElementById('hdr-rates');
+    if (!el) return;
+    if (!rates) {
+        el.innerHTML = '<span class="rate-note">курсы валют недоступны</span>';
+        return;
+    }
+    const fmt = (v, digits) => Number(v).toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const dateParts = String(rates.date || '').split('-');
+    const dateText = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}` : '';
+    el.innerHTML =
+        `<span class="rate-item"><b>$</b> ${fmt(rates.usd, 2)} ₸</span>` +
+        `<span class="rate-item"><b>€</b> ${fmt(rates.eur, 2)} ₸</span>` +
+        `<span class="rate-item"><b>₽</b> ${fmt(rates.rub, 2)} ₸</span>` +
+        (dateText ? `<span class="rate-note">${stale ? `курс на ${dateText} (нет сети)` : `курс на ${dateText}`}</span>` : '');
+}
 
 async function fetchRates() {
     if (ratesRequestInFlight) return;
@@ -1621,19 +1989,37 @@ async function fetchRates() {
                 const rates = source.parse(await response.json());
                 if (![rates.usd, rates.eur, rates.rub].every(v => Number.isFinite(v) && v > 0)) throw new Error('Пустые курсы');
                 localStorage.setItem('finance_rates', JSON.stringify(rates));
+                renderRates(rates, false);
                 return;
             } catch (e) {
                 console.warn('Источник курсов недоступен:', source.url, e);
             }
         }
+        let cached = null;
+        try { cached = JSON.parse(localStorage.getItem('finance_rates') || 'null'); } catch (e) {}
+        renderRates(cached, true);
     } finally {
         ratesRequestInFlight = false;
     }
 }
 
+// Clock updates every second; weather and rates refresh periodically and retry on return online.
+setInterval(updateSplashClock, 1000);
+updateSplashClock();
+setTimeout(fetchWeather, 250);
 setTimeout(fetchRates, 400);
-setInterval(fetchRates, 30 * 60 * 1000); // курсы валют: каждые 30 минут
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fetchRates(); });
+setInterval(fetchWeather, 10 * 60 * 1000); // Актуальная погода: обновление каждые 10 минут
+setInterval(fetchRates, 30 * 60 * 1000);   // Курсы валют: обновление каждые 30 минут
+
+// Моментальное обновление при разворачивании приложения (возврат из фона)
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        updateSplashClock();
+        fetchWeather();
+        fetchRates();
+    }
+});
+window.addEventListener('online', fetchWeather);
 window.addEventListener('online', fetchRates);
 
 // --- СИСТЕМА ПИН-КОДА И БИОМЕТРИИ ---
@@ -1652,17 +2038,25 @@ function hidePinScreen(delay) {
     setTimeout(() => { pinScreen.style.display = 'none'; }, delay);
 }
 
-// Если задан ПИН-код, он спрашивается сразу при открытии
-function showPinIfNeeded() {
-    if (!savedPin || pinUnlocked) return;
-    const pinScreen = document.getElementById('pin-screen');
-    pinScreen.style.opacity = '';
-    pinScreen.style.pointerEvents = '';
-    pinScreen.style.display = 'flex';
-    if (bioEnabled) {
-        document.getElementById('bio-login-btn').style.visibility = 'visible';
-        loginWithBiometrics();
-    }
+function proceedFromSplash() {
+    safeStep('мелодия', () => playStartupChime()); // собственная мелодия запуска (звучит после жеста разблокировки)
+    document.getElementById('splash-screen').style.opacity = '0';
+    setTimeout(() => {
+        document.getElementById('splash-screen').style.display = 'none';
+        document.getElementById('splash-screen').classList.add('is-gone'); // на ПК заставку показывает CSS — класс её прячет
+        
+        // Если установлен ПИН и он ещё не введён (на ПК ПИН идёт раньше заставки), показываем экран блокировки
+        if (savedPin && !pinUnlocked) {
+            const pinScreen = document.getElementById('pin-screen');
+            pinScreen.style.opacity = '';
+            pinScreen.style.pointerEvents = '';
+            pinScreen.style.display = 'flex';
+            if (bioEnabled) {
+                document.getElementById('bio-login-btn').style.visibility = 'visible';
+                loginWithBiometrics();
+            }
+        }
+    }, 500);
 }
 
 function addPinDigit(d) {
@@ -1749,10 +2143,6 @@ function randomBytes(n) {
 
 // Возвращает { ok: true } или { ok: false, reason: '...' } с человеческим объяснением.
 async function checkBiometricSupport() {
-    if (window.MMApp) { // приложение Android: системное окно отпечатка
-        const why = window.MMApp.bioStatus();
-        return why ? { ok: false, reason: why } : { ok: true };
-    }
     if (!window.isSecureContext) {
         return { ok: false, reason: 'Приложение открыто не через защищённое соединение (https), а в таком режиме система не даёт доступ к отпечатку. Так бывает, когда приложение собрано из ZIP-архива во встроенном окне Android.' };
     }
@@ -1803,15 +2193,6 @@ async function registerBiometrics() {
         alert('Вход по отпечатку недоступен.\n\n' + support.reason + '\n\nВход по ПИН-коду продолжит работать.');
         return;
     }
-    if (window.MMApp) {
-        if (await window.mmBioAsk('Привязать отпечаток')) {
-            localStorage.setItem('finance_bio', 'true');
-            bioEnabled = true;
-            refreshBiometricUi();
-            alert('Отпечаток успешно привязан! Теперь на экране ПИН-кода можно входить по отпечатку.');
-        }
-        return;
-    }
     try {
         const publicKey = {
             challenge: randomBytes(32),
@@ -1856,10 +2237,6 @@ async function loginWithBiometrics() {
     }
     bioLoginInFlight = true;
     try {
-        if (window.MMApp) {
-            if (await window.mmBioAsk('Вход в My Money')) hidePinScreen(300);
-            return;
-        }
         const credId = localStorage.getItem(BIO_CRED_KEY);
         const publicKey = {
             challenge: randomBytes(32),
@@ -1906,18 +2283,141 @@ window.addEventListener('DOMContentLoaded', () => {
         if (T[appLang]) foot.innerHTML = T[appLang];
     }
 
-    showPinIfNeeded();
+    // Авто-пропуск заставки на ПК
+    if (window.innerWidth >= 769) {
+        let splash = document.getElementById('splash-screen');
+        if (splash) splash.style.display = 'none';
+        
+        if (savedPin) {
+            let pinScreen = document.getElementById('pin-screen');
+            if (pinScreen) pinScreen.style.display = 'flex';
+            if (bioEnabled) {
+                let bioBtn = document.getElementById('bio-login-btn');
+                if (bioBtn) bioBtn.style.visibility = 'visible';
+                if (typeof loginWithBiometrics === 'function') loginWithBiometrics();
+            }
+        }
+    }
 });
 
-// Сумма в тенге для подписей
-function fmtTenge(n) {
-    return Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₸';
+// SLIDE TO UNLOCK LOGIC — Pointer Events work with touch, mouse and stylus.
+let splashSliderInitialized = false;
+
+function initSlider() {
+    const thumb = document.getElementById('slider-thumb');
+    const container = document.getElementById('slider-container');
+    if (!thumb || !container || splashSliderInitialized) return;
+    splashSliderInitialized = true;
+
+    let dragging = false;
+    let activePointerId = null;
+    let startX = 0;
+    let currentX = 0;
+    let maxDrag = 0;
+    let unlocked = false;
+
+    function measure() {
+        const thumbWidth = thumb.getBoundingClientRect().width || thumb.offsetWidth;
+        maxDrag = Math.max(0, container.clientWidth - thumbWidth - 8);
+        if (!dragging && !unlocked) thumb.style.transform = 'translate3d(0,0,0)';
+    }
+
+    function onStart(event) {
+        if (unlocked || dragging) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        measure();
+        if (maxDrag < 20) return;
+
+        dragging = true;
+        activePointerId = event.pointerId;
+        startX = event.clientX;
+        currentX = 0;
+        thumb.style.transition = 'none';
+        thumb.classList.add('is-dragging');
+
+        // Capture pointer so the gesture continues even if the finger leaves the knob.
+        try { thumb.setPointerCapture(event.pointerId); } catch (_) {}
+        if (event.cancelable) event.preventDefault();
+    }
+
+    function onMove(event) {
+        if (!dragging || (activePointerId !== null && event.pointerId !== activePointerId)) return;
+        currentX = Math.max(0, Math.min(event.clientX - startX, maxDrag));
+        thumb.style.transform = `translate3d(${currentX}px,0,0)`;
+        if (event.cancelable) event.preventDefault();
+    }
+
+    function reset() {
+        thumb.style.transition = 'transform .22s ease';
+        thumb.style.transform = 'translate3d(0,0,0)';
+        thumb.classList.remove('is-dragging');
+        currentX = 0;
+    }
+
+    function onEnd(event) {
+        if (!dragging || (event && activePointerId !== null && event.pointerId !== activePointerId)) return;
+        dragging = false;
+        activePointerId = null;
+        thumb.classList.remove('is-dragging');
+
+        if (currentX >= maxDrag * 0.78) {
+            unlocked = true;
+            thumb.style.transition = 'transform .12s ease';
+            thumb.style.transform = `translate3d(${maxDrag}px,0,0)`;
+            container.setAttribute('aria-valuenow', '100');
+            container.setAttribute('aria-label', 'Разблокировано');
+            setTimeout(() => {
+                if (typeof proceedFromSplash === 'function') proceedFromSplash();
+            }, 140);
+        } else {
+            reset();
+        }
+    }
+
+    thumb.addEventListener('pointerdown', onStart, { passive: false });
+    document.addEventListener('pointermove', onMove, { passive: false });
+    document.addEventListener('pointerup', onEnd);
+    document.addEventListener('pointercancel', onEnd);
+    thumb.addEventListener('lostpointercapture', () => {
+        if (dragging) onEnd({ pointerId: activePointerId });
+    });
+
+    // Keyboard accessibility: focus the slider and press Enter/Space to unlock.
+    container.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!unlocked) {
+                unlocked = true;
+                container.setAttribute('aria-valuenow', '100');
+                proceedFromSplash();
+            }
+        }
+    });
+
+    window.addEventListener('resize', measure);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
+    requestAnimationFrame(measure);
 }
 
 // --- КАТЕГОРИИ (4.14.0) ---
 // Все категории — свои: customCategories = [{ id, name, parent? }]. parent — id раздела: так делаются подкатегории
 // («Семья» → «Отец», «Мать», «Коты»). В записи подкатегория хранится как «Семья: Отец» — статистика складывает её в «Семья»,
-// картинка без своей берётся у раздела. У нового пользователя категорий нет совсем. Их можно менять и удалять.
+// картинка без своей берётся у раздела. У нового пользователя категорий нет совсем. Администратору один раз (после первой
+// синхронизации) добавляются его прежние рабочие категории (ниже), дальше их можно менять и удалять как любые другие.
+const categoryOptions = [
+    "Паковка Вб",
+    "Паковка Озон",
+    "Паковка Каспи",
+    "Доставка",
+    "Смена",
+    "Инвентаризация",
+    "Еда",
+    "Магазин",
+    "Тэму",
+    "Подписка",
+    "Другое"
+];
+
 function showCategories() {
     filterCategories();
     let drop = document.getElementById('category-dropdown');
@@ -2099,6 +2599,24 @@ function addSubcategoryPrompt(parentId) {
     if (!p) return;
     const name = prompt(`Новая подкатегория в «${p.name}»:`, '');
     if (name !== null) addCustomCategory(name, { parent: p.id });
+}
+
+// Администратору — его прежние рабочие категории, один раз и только после синхронизации (чтобы не вернуть удалённые на другом устройстве)
+function seedAdminCategories() {
+    try {
+        if (typeof isAdminUser !== 'function' || !isAdminUser() || typeof uiPrefs === 'undefined' || uiPrefs.catsSeeded) return;
+        const deleted = (typeof getSyncMeta === 'function' && (getSyncMeta().deleted || {}).cats) || {};
+        let added = 0;
+        categoryOptions.forEach((name, i) => {
+            const id = 'catdef' + i;
+            if (deleted[id] || catById(id) || catTops().some(c => c.name.toLowerCase() === name.toLowerCase())) return;
+            customCategories.push({ id, name });
+            added++;
+        });
+        uiPrefs.catsSeeded = true;
+        if (typeof commitUiPrefs === 'function') commitUiPrefs();
+        if (added) updateUI(true);
+    } catch (e) { console.warn('seedAdminCategories', e); }
 }
 
 function renderCategorySettings() {

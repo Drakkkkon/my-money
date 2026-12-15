@@ -9,8 +9,14 @@
     <link rel="stylesheet" href="css/win95.css">
     <!-- Папки тем, редактор темы, клавиатура, калькулятор, загрузка таблицы -->
     <link rel="stylesheet" href="css/features.css">
+    <!-- Темы «Аква», «Классика 1-бит», «Аэро»: действуют только когда выбраны (html[data-w95="..."]) -->
+    <link rel="stylesheet" href="css/aqua.css">
+    <link rel="stylesheet" href="css/mono.css">
+    <link rel="stylesheet" href="css/vista.css">
     <!-- 3.8: котировки, цели, чек по фото, картинки категорий, кнопки окон у блоков, «Мои звуки» -->
     <link rel="stylesheet" href="css/v38.css">
+    <!-- Тема «Метро» (плитки, огромные заголовки): действует только при html[data-w95="metro"] -->
+    <link rel="stylesheet" href="css/metro.css">
     <!-- Разметка ПК, меню-гамбургер, заставка на ПК, шрифты, языки -->
     <link rel="stylesheet" href="css/layout.css">
     <!-- 4.0: «Стена», голосовой ввод, каталог OldBook.kz, фото чеков -->
@@ -26,18 +32,13 @@
     <link rel="stylesheet" href="css/v46.css">
     <!-- 4.8.0: тема «Android» (Material 3 Expressive, пять вариантов): действует только при html[data-w95="android"] -->
     <link rel="stylesheet" href="css/android.css">
-    <!-- 4.9.0: меню Настроек, «страницы вместо блоков» (блок «Текущий баланс» убран в 4.19.0; подключается последним; «Windows 95_Пуск» не затрагивает) -->
+    <!-- 4.9.0: меню Настроек, «страницы вместо блоков», блок баланса только на Стене (подключается последним; «Windows 95_Пуск» не затрагивает) -->
     <link rel="stylesheet" href="css/pages.css">
-    <!-- 4.18.0: «Экспериментальные функции» (новый интерфейс по переключателям): правила действуют только при классах exp-* на <html> -->
-    <link rel="stylesheet" href="css/experimental.css">
-    <link rel="stylesheet" href="css/home.css">
-    <link rel="stylesheet" href="css/entry.css">
-    <link rel="stylesheet" href="css/newthemes.css">
-    <link rel="stylesheet" href="css/levels.css">
-    <link rel="stylesheet" href="css/props95.css">
-    <link rel="stylesheet" href="css/screens.css">
-    <link rel="stylesheet" href="vendor/fonts.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
     <!-- Шрифт темы «Android»: Google Sans Flex (шрифт Pixel и Android 16+), если не загрузится — Roboto и системный -->
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="theme-color" content="#008080">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,12 +46,39 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="images/icon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-    <script src="vendor/exceljs.min.js"></script>
-    <script src="vendor/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
     <!-- ЗАСТАВКА (SPLASH SCREEN) -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content" data-title="Добро пожаловать">
+            <h1 id="splash-greeting" style="font-size: 32px; font-weight: 700; margin-bottom: 5px;">Доброе утро!</h1>
+            <div id="splash-weather" style="font-size: 16px; opacity: 0.9;"><span class="material-icons" style="vertical-align:middle; font-size:18px;">thermostat</span> Загрузка погоды...</div>
+            
+            <div class="splash-center" style="margin-top: 60px;">
+                <div id="splash-time" style="font-size: 64px; font-weight: bold; letter-spacing: 2px;">00:00</div>
+                <div id="splash-date" style="font-size: 18px; opacity: 0.8; margin-top: 5px;">1 января, Понедельник</div>
+                <!-- Пара котировок акций (выбираются в разделе «Котировки», js/quotes.js) -->
+                <div id="splash-quotes" class="splash-quotes" aria-label="Котировки акций"></div>
+                <!-- Баланс, траты за сегодня и главная цель (js/layout.js) -->
+                <div id="splash-extra" class="splash-extra"></div>
+            </div>
+        </div>
+        
+        <div class="slider-container" id="slider-container" role="slider" aria-label="Проведите вправо, чтобы разблокировать" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+
+            <div class="slider-track">
+                <span class="slider-text">разблокируйте</span>
+            </div>
+            <div class="slider-thumb" id="slider-thumb">
+                <span class="material-icons" style="font-size: 32px; color: #333;">chevron_right</span>
+            </div>
+        </div>
+
+    </div>
+
     <!-- ЭКРАН ПИН-КОДА -->
     <div id="pin-screen" class="pin-screen" style="display:none;">
         <h2 style="margin-bottom: 20px;">Введите ПИН-код</h2>
@@ -94,22 +122,144 @@
                         <h2 class="mobile-title">Money Pro</h2>
                     </div>
                 </div>
+                <div class="card balance-card">
+                    <div class="balance-grid">
+                        <div class="balance-main">
+                            <p class="balance-label">Текущий баланс</p>
+                            <h3 id="balance">0 ₸</h3>
+                            <div class="limits">
+                                <p>Дневной лимит: <strong id="daily-limit-display">Не установлен</strong></p>
+                                <p>Копилка: <strong id="savings">0 ₸</strong></p>
+                            </div>
+                        </div>
+                        <div class="balance-info" aria-live="polite">
+                            <p class="balance-label" id="hdr-date">Сегодня</p>
+                            <h3 id="hdr-time">--:--</h3>
+                            <div class="info-lines">
+                                <p id="hdr-weather"><span class="material-icons" aria-hidden="true">thermostat</span> загрузка…</p>
+                                <p id="hdr-rates" class="rates"><span class="rate-note">курсы загружаются…</span></p>
+                                <p id="hdr-quote" class="hdr-quote"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </header>
 
             <main>
                 <!-- ТРАНЗАКЦИИ -->
                 <div id="transactions" class="tab active">
                     <div class="tx-container">
-                        <!-- Новая запись открывается отдельным окном (js/entry.js) -->
-                        <div class="entry-launch">
-                            <button type="button" class="entry-new is-expense" onclick="mmOpenEntry('expense')"><span class="material-icons">remove</span><span>Расход</span></button>
-                            <button type="button" class="entry-new is-income" onclick="mmOpenEntry('income')"><span class="material-icons">add</span><span>Доход</span></button>
+                        <!-- Чек по фото (js/receipt.js) -->
+                        <div class="card receipt-card" id="receipt-card">
+                            <h3><span class="material-icons">photo_camera</span> Чек по фото</h3>
+                            <!-- Одна кнопка: без capture система сама предлагает «Камера» или «Галерея/Файлы» -->
+                            <div class="receipt-bar">
+                                <label class="receipt-cam-btn" title="Сфотографировать чек или выбрать фото">
+                                    <span class="material-icons">photo_camera</span>
+                                    <input type="file" accept="image/*" onchange="receiptFromInput(event)">
+                                </label>
+                                <div class="receipt-bar-text">
+                                    <b>Сфотографируйте чек</b>
+                                    <span>Или выберите фото. Сумма и покупки запишутся сами</span>
+                                </div>
+                            </div>
+                            <p class="hint ai-pick-hint" data-tier="2">Способ распознавания выбирается в <a href="#" class="ai-pick-link" onclick="openSettingsCard('ocr-card'); return false;">Настройках → «Распознавание фото»</a>.</p>
+                        </div>
+                        <div class="forms card">
+                            <h3><span class="material-icons">edit_note</span> Новая запись</h3>
+                            <input type="hidden" id="edit-id">
+                            <!-- Уровни содержимого (js/sizes.js): data-tier 1 — главное, 2 — кнопки и варианты, 3 — только в большом размере -->
+                            <div class="form-row" data-tier="3">
+                                <input type="datetime-local" id="tx-datetime" required>
+                            </div>
+                            <div class="amount-row" data-tier="1">
+                                <input type="number" id="amount" placeholder="Сумма (₸)" inputmode="decimal">
+                                <!-- Валюта записи (js/currency.js): по умолчанию тенге -->
+                                <select id="tx-currency" class="tx-currency" onchange="updateCurrencyHint()" aria-label="Валюта записи" title="Валюта записи">
+                                    <option value="KZT">₸ KZT</option>
+                                    <option value="USD">$ USD</option>
+                                    <option value="EUR">€ EUR</option>
+                                    <option value="RUB">₽ RUB</option>
+                                </select>
+                            </div>
+                            <p class="tx-currency-hint" id="tx-currency-hint" data-tier="1" hidden aria-live="polite"></p>
+                            <div class="autocomplete-wrapper" data-tier="3" style="position: relative; width: 100%;">
+                                <input type="text" id="category" placeholder="Категория" oninput="filterCategories()" onfocus="showCategories()" onblur="hideCategories()" autocomplete="off">
+                                <div id="category-dropdown" class="custom-dropdown" style="display:none;"></div>
+                            </div>
+                            <!-- Категории картинками (js/emoji.js; вид — Настройки → «Картинки категорий») -->
+                            <div class="cat-tiles" id="cat-tiles" data-tier="2" role="group" aria-label="Категории"></div>
+                            <!-- Голосовой помощник (js/voiceengines.js) выбирается в Настройках → «Голосовой ввод»; здесь — только подсказка со ссылкой -->
+                            <p class="voice-live" id="voice-live" data-tier="2" hidden></p>
+                            <p class="voice-result" id="voice-result" data-tier="2" hidden></p>
+                            <input type="hidden" id="tx-comment">
+                            <!-- Ряд из четырёх значков: слева голос и комментарий, справа доход и расход -->
+                            <div class="tx-actions" id="tx-actions" data-tier="2">
+                                <!-- Голосовой ввод (js/voice.js): сумма, категория и комментарий из фразы -->
+                                <button type="button" class="btn-secondary tx-icon-btn voice-btn" id="voice-btn" onclick="toggleVoiceInput()" aria-pressed="false" title="Сказать голосом" aria-label="Сказать голосом"><span class="material-icons">mic</span><span class="voice-label">Сказать голосом</span></button>
+                                <button type="button" class="btn-secondary tx-icon-btn comment-btn" id="tx-comment-btn" onclick="openCommentDialog('tx')" title="Комментарий" aria-label="Комментарий"><span class="material-icons">chat_bubble_outline</span><span class="comment-btn-text">Комментарий</span></button>
+                                <div class="btn-group" id="add-btns">
+                                    <button type="button" class="btn-income" onclick="saveTx('income')" title="Доход" aria-label="Доход"><span class="material-icons">add</span><span class="tx-btn-word">Доход</span></button>
+                                    <button type="button" class="btn-expense" onclick="saveTx('expense')" title="Расход" aria-label="Расход"><span class="material-icons">remove</span><span class="tx-btn-word">Расход</span></button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-primary" id="save-edit-btn" data-tier="2" style="display:none;" onclick="saveEdit()">Сохранить изменения</button>
+                            <div class="tx-keypad-box" data-tier="3">
+                                <div class="ob-keypad tx-keypad" role="group" aria-label="Цифровая клавиатура для суммы">
+                                    <button type="button" onclick="txKey('1')">1</button>
+                                    <button type="button" onclick="txKey('2')">2</button>
+                                    <button type="button" onclick="txKey('3')">3</button>
+                                    <button type="button" onclick="txKey('back')" aria-label="Стереть"><span class="material-icons">backspace</span></button>
+                                    <button type="button" onclick="txKey('4')">4</button>
+                                    <button type="button" onclick="txKey('5')">5</button>
+                                    <button type="button" onclick="txKey('6')">6</button>
+                                    <button type="button" onclick="txKey('clear')" aria-label="Очистить">C</button>
+                                    <button type="button" onclick="txKey('7')">7</button>
+                                    <button type="button" onclick="txKey('8')">8</button>
+                                    <button type="button" onclick="txKey('9')">9</button>
+                                    <button type="button" onclick="txKey('000')">000</button>
+                                    <button type="button" class="ob-key-wide" onclick="txKey('0')">0</button>
+                                    <button type="button" class="ob-key-wide" onclick="txKey('00')">00</button>
+                                </div>
+                            </div>
+                            <p class="hint ai-pick-hint" data-tier="2">Голосовой помощник выбирается в <a href="#" class="ai-pick-link" onclick="openSettingsCard('voice-card'); return false;">Настройках → «Голосовой ввод»</a>.</p>
                         </div>
                         
                         <div class="history card">
                             <h3><span class="material-icons">receipt_long</span> История операций</h3>
                             <div id="tx-list"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- СТЕНА: блоки из любых разделов (js/wall.js) -->
+                <div id="wall" class="tab wall-tab" style="display:none;">
+                    <div class="card card-wide wall-info" id="wall-empty">
+                        <h3><span class="material-icons">dashboard</span> Стена</h3>
+                        <p class="hint">Соберите здесь блоки, которые нужны чаще всего: нажмите <span class="material-icons inline-icon">push_pin</span> в заголовке любого блока в любом разделе — он переедет сюда. На стене у блока меняются ширина <span class="material-icons inline-icon">swap_horiz</span> и высота <span class="material-icons inline-icon">swap_vert</span> (или потяните за уголок справа внизу), «_» сворачивает, «□» разворачивает на весь экран, булавка возвращает блок на место.</p>
+                    </div>
+
+                    <!-- Каталог OldBook.kz: постоянный блок «Стены» (только администратор), поиск книги по номеру, по фото обложки или по названию (js/obcatalog.js) -->
+                    <div class="card card-wide obc-card on-wall" id="obc-card" data-wall-fixed data-admin-only style="--wall-w:4;">
+                        <h3><span class="material-icons">local_library</span> Каталог OldBook.kz</h3>
+                        <p class="hint">Введите номер книги из каталога сайта oldbook.kz или сфотографируйте обложку — приложение прочитает название и автора и найдёт книгу.</p>
+                        <div class="obc-row">
+                            <input type="text" id="obc-number" inputmode="numeric" placeholder="Номер книги, например 14898" maxlength="12" autocomplete="off">
+                            <button type="button" class="btn-primary" onclick="obSearchByNumber()"><span class="material-icons">search</span> Найти</button>
+                            <label class="btn-secondary obc-cam" title="Сфотографировать обложку"><span class="material-icons">photo_camera</span>
+                                <input type="file" accept="image/*" capture="environment" onchange="obCoverFromInput(event)">
+                            </label>
+                            <label class="btn-secondary obc-cam" title="Фото обложки из галереи"><span class="material-icons">image</span>
+                                <input type="file" accept="image/*" onchange="obCoverFromInput(event)">
+                            </label>
+                        </div>
+                        <div class="obc-row">
+                            <input type="text" id="obc-text" placeholder="Или название и автор" maxlength="120" autocomplete="off">
+                            <button type="button" class="btn-secondary" onclick="obSearchByText(document.getElementById('obc-text').value)"><span class="material-icons">manage_search</span> По названию</button>
+                        </div>
+                        <p class="hint ai-pick-hint">Способ распознавания обложки выбирается в <a href="#" class="ai-pick-link" onclick="openSettingsCard('ocr-card'); return false;">Настройках → «Распознавание фото»</a>.</p>
+                        <p class="hint obc-status" id="obc-status" aria-live="polite"></p>
+                        <div id="obc-result"></div>
                     </div>
                 </div>
 
@@ -141,12 +291,32 @@
                 </div>
 
                 
+                <!-- ЗАРПЛАТА -->
+                <div id="salary" class="tab" style="display:none;">
+                    <div class="card">
+                        <h3><span class="material-icons">account_balance_wallet</span> Внести зарплату</h3>
+                        <p class="hint">Введите сумму вашей зарплаты или аванса.</p>
+
+                        <input type="number" id="salary-amount" placeholder="Сумма (₸)">
+                        <input type="text" id="salary-comment" placeholder="Комментарий (Аванс, ЗП за октябрь...)">
+
+                        <button type="button" class="btn-income btn-block" onclick="addSalary()">
+                            <span class="material-icons">add</span> Зачислить
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <h3><span class="material-icons">payments</span> История выплат</h3>
+                        <div id="salary-list"></div>
+                    </div>
+                </div>
+
                 <!-- СТАТИСТИКА -->
                 <div id="statistics" class="tab" style="display:none;">
                     <div class="card stats-summary">
                         <h3><span class="material-icons">today</span> Потрачено сегодня</h3>
                         <div class="stat-value amount-expense" id="today-spent">0 ₸</div>
-                        
+                        <p class="hint">Без учёта автопереводов в копилку.</p>
                     </div>
                     <div class="card card-wide stats-kpi-card">
                         <h3><span class="material-icons">insights</span> Сводка за период</h3>
@@ -158,6 +328,49 @@
                             <option value="all">Всё время</option>
                         </select>
                         <div class="kpi-grid" id="stats-kpi"></div>
+                    </div>
+                    <!-- Мой банк (js/bank.js) -->
+                    <div class="card bank-card" id="bank-card">
+                        <h3><span class="material-icons">account_balance</span> Мой банк</h3>
+                        <div id="bank-box"></div>
+                    </div>
+                    <div class="card calc-card">
+                        <h3><span class="material-icons">calculate</span> Калькулятор</h3>
+                        <div class="calc-display" aria-live="polite">
+                            <div class="calc-expr" id="calc-expr"></div>
+                            <div class="calc-value" id="calc-value">0</div>
+                        </div>
+                        <div class="ob-keypad calc-keys" role="group" aria-label="Калькулятор">
+                            <button type="button" onclick="calcKey('C')" aria-label="Очистить">C</button>
+                            <button type="button" onclick="calcKey('back')" aria-label="Стереть"><span class="material-icons">backspace</span></button>
+                            <button type="button" class="calc-op" onclick="calcKey('%')">%</button>
+                            <button type="button" class="calc-op" onclick="calcKey('/')" aria-label="Разделить">÷</button>
+                            <button type="button" onclick="calcKey('7')">7</button>
+                            <button type="button" onclick="calcKey('8')">8</button>
+                            <button type="button" onclick="calcKey('9')">9</button>
+                            <button type="button" class="calc-op" onclick="calcKey('*')" aria-label="Умножить">×</button>
+                            <button type="button" onclick="calcKey('4')">4</button>
+                            <button type="button" onclick="calcKey('5')">5</button>
+                            <button type="button" onclick="calcKey('6')">6</button>
+                            <button type="button" class="calc-op" onclick="calcKey('-')" aria-label="Минус">−</button>
+                            <button type="button" onclick="calcKey('1')">1</button>
+                            <button type="button" onclick="calcKey('2')">2</button>
+                            <button type="button" onclick="calcKey('3')">3</button>
+                            <button type="button" class="calc-op" onclick="calcKey('+')" aria-label="Плюс">+</button>
+                            <button type="button" onclick="calcKey('neg')" aria-label="Сменить знак">±</button>
+                            <button type="button" onclick="calcKey('0')">0</button>
+                            <button type="button" onclick="calcKey('.')" aria-label="Запятая">,</button>
+                            <button type="button" class="calc-eq" onclick="calcKey('=')" aria-label="Равно">=</button>
+                        </div>
+                        <p class="hint calc-hint">На ПК можно считать и с клавиатуры: цифры, + − * /, Enter, Backspace, Esc.</p>
+                    </div>
+                    <div class="card calc-tape-card">
+                        <h3><span class="material-icons">receipt</span> Лента калькулятора</h3>
+                        <div class="calc-tape" id="calc-tape"></div>
+                        <div class="calc-tape-tools">
+                            <button type="button" class="btn-secondary" onclick="copyCalcTape()"><span class="material-icons">content_copy</span> Скопировать</button>
+                            <button type="button" class="btn-secondary" onclick="clearCalcTape()"><span class="material-icons">delete_sweep</span> Очистить ленту</button>
+                        </div>
                     </div>
                     <div class="chart-container card card-wide">
                         <h3><span class="material-icons">bar_chart</span> Доходы и расходы за 7 дней</h3>
@@ -191,7 +404,27 @@
                         <h3><span class="material-icons">schedule</span> Расходы по времени суток</h3>
                         <div class="chart-box chart-box-small"><canvas id="daypartChart"></canvas></div>
                     </div>
-                    <div class="card export-card">
+                </div>
+
+                <!-- ОТЧЕТЫ -->
+                <div id="reports" class="tab" style="display:none;">
+                    <div class="card card-wide">
+                        <h3><span class="material-icons">table_chart</span> Сводка по периодам</h3>
+                        <select id="report-type" onchange="generateReport()" class="report-select">
+                            <option value="days">По дням</option>
+                            <option value="weeks">По неделям</option>
+                            <option value="hours">По часам</option>
+                        </select>
+                        <div class="table-scroll">
+                            <table class="analytics-table">
+                                <thead>
+                                    <tr><th>Период</th><th>Доход</th><th>Расход</th><th>Итог</th></tr>
+                                </thead>
+                                <tbody id="report-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
                         <h3><span class="material-icons">file_download</span> Выгрузка</h3>
                         <p class="hint">Все записи с итогами по дням и за всё время. PDF формата A4 открывается на любом телефоне, планшете и ПК и подходит для печати. На телефоне файл можно сохранить через меню «Поделиться».</p>
                         <div class="btn-stack">
@@ -211,8 +444,112 @@
                     </div>
                 </div>
 
-                <!-- 4.26.0: ЛИМИТЫ (тема «Уровни», js/levels.js) -->
-                <div id="limits" class="tab" style="display:none;"><div class="lv-wrap"></div></div>
+                <!-- ЦЕЛИ: приоритетные вещи (js/goals.js) -->
+                <div id="wishlist" class="tab" style="display:none;">
+                    <div class="card goal-new-card" id="goal-new-card">
+                        <h3><span class="material-icons">add_link</span> Новая приоритетная цель</h3>
+                        <p class="hint">Вставьте ссылку на товар (Kaspi, Wildberries, Ozon, любой магазин) — картинка, название и цена подтянутся сами. Потом нажимайте <b>$</b>, чтобы откладывать деньги или включить автосписание.</p>
+                        <div class="goal-url-row">
+                            <input type="url" id="goal-url" placeholder="https://kaspi.kz/shop/p/…" autocomplete="off" inputmode="url">
+                            <button type="button" class="btn-primary" onclick="loadGoalFromLink()"><span class="material-icons">download</span> Загрузить</button>
+                        </div>
+                        <button type="button" class="btn-secondary btn-block" onclick="startManualGoal()"><span class="material-icons">edit</span> Без ссылки, вручную</button>
+                        <p class="hint goal-load-status" id="goal-load-status" aria-live="polite"></p>
+                        <div id="goal-draft"></div>
+                    </div>
+                    <div class="card card-wide goals-card" id="goals-card">
+                        <h3><span class="material-icons">star</span> Приоритетные цели</h3>
+                        <p class="hint goals-total" id="goals-total"></p>
+                        <div class="goals-list" id="goals-list"></div>
+                    </div>
+                    <!-- Список покупок (js/shopping.js) -->
+                    <div class="card card-wide shop-card" id="shop-card">
+                        <h3><span class="material-icons">shopping_cart</span> Список покупок</h3>
+                        <p class="hint">Впишите покупки (по одной в строке или через запятую) или вставьте сообщение со списком целиком — приложение само разложит его по пунктам. Цена у пункта сохраняется в разделе «Цены».</p>
+                        <textarea id="shop-input" rows="3" placeholder="Например: молоко 2 шт, хлеб, яйца 10, сыр 1500 тг"></textarea>
+                        <div class="shop-preview" id="shop-preview"></div>
+                        <div class="shop-add-row">
+                            <input type="text" id="shop-store" list="pr-stores" placeholder="Магазин (необязательно)" maxlength="40">
+                            <button type="button" class="btn-secondary" onclick="pasteShoppingText()" title="Вставить из буфера обмена"><span class="material-icons">content_paste</span> Вставить</button>
+                            <button type="button" class="btn-primary" onclick="addShoppingFromInput()"><span class="material-icons">add</span> В список</button>
+                        </div>
+                        <p class="hint shop-summary" id="shop-summary"></p>
+                        <div class="shop-list" id="shop-list"></div>
+                        <div class="btn-group">
+                            <button type="button" class="btn-secondary" onclick="copyShoppingList()"><span class="material-icons">content_copy</span> Скопировать список</button>
+                            <button type="button" class="btn-secondary" onclick="clearBoughtItems()"><span class="material-icons">remove_done</span> Убрать купленное</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ЦЕНЫ (js/shopping.js) -->
+                <div id="prices" class="tab" style="display:none;">
+                    <div class="card card-wide price-chart-card" id="price-chart-card">
+                        <h3><span class="material-icons">show_chart</span> Как менялась цена</h3>
+                        <div class="price-filters">
+                            <select id="pr-chart-product" onchange="renderPrices()" aria-label="Товар"></select>
+                            <select id="pr-period" onchange="renderPrices()" aria-label="Период">
+                                <option value="30">30 дней</option>
+                                <option value="90" selected>3 месяца</option>
+                                <option value="365">Год</option>
+                                <option value="all">Всё время</option>
+                            </select>
+                            <select id="pr-cur-mode" onchange="renderPrices()" aria-label="Валюта графика">
+                                <option value="kzt">В тенге</option>
+                                <option value="orig">В валюте покупки</option>
+                            </select>
+                        </div>
+                        <div class="chart-box"><canvas id="priceChart"></canvas></div>
+                        <div id="pr-chart-stats"></div>
+                    </div>
+                    <div class="card price-add-card" id="price-add-card">
+                        <h3><span class="material-icons">sell</span> Добавить цену</h3>
+                        <p class="hint">Цены сюда попадают и сами: из списка покупок и из чеков по фото.</p>
+                        <input type="text" id="pr-product" list="pr-products" placeholder="Товар, например «Молоко 3,2%»" maxlength="60">
+                        <div class="price-row">
+                            <input type="number" id="pr-price" min="0" step="any" placeholder="Цена" inputmode="decimal">
+                            <select id="pr-currency" aria-label="Валюта">
+                                <option value="KZT">₸ KZT</option><option value="USD">$ USD</option><option value="EUR">€ EUR</option><option value="RUB">₽ RUB</option>
+                            </select>
+                        </div>
+                        <div class="price-row">
+                            <input type="number" id="pr-qty" min="0" step="any" placeholder="Вес / объём / кол-во" inputmode="decimal">
+                            <select id="pr-unit" aria-label="Единица">
+                                <option value="">—</option><option value="кг">кг</option><option value="г">г</option><option value="л">л</option><option value="мл">мл</option><option value="шт">шт</option><option value="уп">уп</option>
+                            </select>
+                        </div>
+                        <input type="text" id="pr-store" list="pr-stores" placeholder="Магазин" maxlength="40">
+                        <input type="date" id="pr-date">
+                        <button type="button" class="btn-primary btn-block" onclick="addManualPrice()"><span class="material-icons">add</span> Сохранить цену</button>
+                        <datalist id="pr-products"></datalist>
+                        <datalist id="pr-stores"></datalist>
+                    </div>
+                    <div class="card card-wide price-stores-card" id="price-stores-card">
+                        <h3><span class="material-icons">storefront</span> Цены по магазинам</h3>
+                        <p class="hint">Последняя цена каждого товара в каждом магазине за выбранный период; ниже — цена за 1 кг / 1 л, если указан вес.</p>
+                        <div id="pr-stores-table"></div>
+                    </div>
+                    <div class="card price-list-card" id="price-list-card">
+                        <h3><span class="material-icons">list_alt</span> Все цены</h3>
+                        <input type="search" id="pr-search" placeholder="Поиск по товару или магазину" oninput="renderPriceList()">
+                        <div class="pr-list" id="pr-list"></div>
+                    </div>
+                </div>
+
+                <!-- КОТИРОВКИ АКЦИЙ (js/quotes.js) -->
+                <div id="quotes" class="tab" style="display:none;">
+                    <div class="card card-wide quotes-info-card" id="quotes-info-card">
+                        <h3><span class="material-icons">candlestick_chart</span> Котировки акций</h3>
+                        <p class="hint">Цены акций популярных компаний и ваших компаний. <span class="material-icons inline-icon">push_pin</span> — показывать в блоке баланса, <span class="material-icons inline-icon">wb_twilight</span> — на заставке (до 3). Кнопка «+ Добавить компанию» ищет любую компанию мира.</p>
+                        <p class="hint quotes-status" id="quotes-status" aria-live="polite"></p>
+                        <div class="btn-group">
+                            <button type="button" class="btn-primary" onclick="fetchQuotes(undefined, { force: true })"><span class="material-icons">refresh</span> Обновить</button>
+                            <button type="button" class="btn-secondary" onclick="openQuoteSearch()"><span class="material-icons">add</span> Добавить компанию</button>
+                        </div>
+                        <button type="button" class="btn-secondary btn-block" id="quotes-show-hidden" style="display:none;" onclick="showHiddenQuotes()"><span class="material-icons">visibility</span> Показать скрытые</button>
+                    </div>
+                    <!-- Здесь js/quotes.js рисует окна: «Мои котировки», «Технологии США», «Казахстан», «Мировые компании» -->
+                </div>
 
                 <!-- НАСТРОЙКИ -->
                 <div id="settings" class="tab" style="display:none;">
@@ -233,7 +570,7 @@
                         <h3><span class="material-icons">account_circle</span> Аккаунт My Money</h3>
 
                         <div id="acct-logged-out">
-                            <p class="hint">Войдите по почте и паролю — данные будут храниться в облаке и синхронизироваться между вашими устройствами. Ваши записи видны только вам.</p>
+                            <p class="hint">Аккаунт по почте и паролю — для всех, у кого нет Google или кто не хочет им пользоваться. Данные хранятся в облаке и синхронизируются между вашими устройствами. Ваши записи видны только вам.</p>
                             <div class="acct-tabs" role="tablist">
                                 <button type="button" class="acct-tab is-on" data-mode="login" onclick="acctSwitch('login')">Вход</button>
                                 <button type="button" class="acct-tab" data-mode="register" onclick="acctSwitch('register')">Регистрация</button>
@@ -258,8 +595,6 @@
                         </div>
 
                         <div id="acct-logged-in" style="display:none;">
-                            <button type="button" class="btn-primary btn-block" onclick="acctVerify()"><span class="material-icons">verified_user</span> Проверить сохранность данных</button>
-                            <p class="hint acct-check" id="acct-verify-result" role="status" style="display:none;"></p>
                             <div class="google-account">
                                 <span class="material-icons acct-avatar">account_circle</span>
                                 <p>Вы вошли как:<br><strong id="acct-who"></strong></p>
@@ -284,9 +619,34 @@
                         </div>
                     </div>
 
+                    <div class="card sync-card" id="auth-section">
+                        <h3><span class="material-icons">add_to_drive</span> Аккаунт Google (Google Диск)</h3>
+
+                        <div id="auth-logged-out">
+                            <p class="hint">Войдите через Google, чтобы все данные хранились на вашем Google Диске (папка «My Money») и автоматически синхронизировались между телефоном, планшетом и ПК. Приложение видит только свои файлы, а не весь Диск.</p>
+                            <button type="button" class="btn-primary btn-google" onclick="signInWithGoogle()"><span class="material-icons">login</span> Войти через Google</button>
+                            <p class="hint google-setup-hint" id="google-setup-hint" style="display:none;"></p>
+                        </div>
+
+                        <div id="auth-logged-in" style="display:none;">
+                            <div class="google-account">
+                                <img id="google-avatar" class="google-avatar" alt="" referrerpolicy="no-referrer" style="display:none;">
+                                <p>Вы вошли как:<br><strong id="user-email-display"></strong></p>
+                            </div>
+                            <p class="hint cloud-status" id="cloud-status"></p>
+                            <button type="button" class="btn-primary" id="cloud-reconnect-btn" style="display:none;" onclick="reconnectGoogle()"><span class="material-icons">refresh</span> Продолжить синхронизацию</button>
+                            <div class="btn-group">
+                                <button type="button" class="btn-primary" onclick="syncNowButton()"><span class="material-icons">sync</span> Синхронизировать</button>
+                                <button type="button" class="btn-secondary" onclick="signOutGoogle()"><span class="material-icons">logout</span> Выйти</button>
+                            </div>
+                        </div>
+
+                        <p class="hint">Был вход по email в старых версиях? Просто войдите в «Аккаунт My Money» выше с той же почтой и паролем — записи перенесутся сами.</p>
+                    </div>
+
                     <div class="card" id="profile-section">
                         <h3><span class="material-icons">badge</span> Профиль</h3>
-                        <p class="hint">Имя показывается в названиях выгрузок: <b>дата_время_имя</b>, например 2026-11-01_14-30_Айдар.xlsx. Сохраняется в вашем аккаунте вместе с остальными данными.</p>
+                        <p class="hint">Имя показывается в приветствии и в названиях выгрузок: <b>дата_время_имя</b>, например 2026-11-01_14-30_Айдар.xlsx. Сохраняется в вашем аккаунте Google вместе с остальными данными.</p>
                         <input type="text" id="profile-name" placeholder="Имя пользователя" maxlength="40" autocomplete="name">
                         <button type="button" class="btn-primary" onclick="saveProfileName()"><span class="material-icons">save</span> Сохранить имя</button>
                     </div>
@@ -320,19 +680,14 @@
                                 <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importBackup(event)">
                             </label>
                         </div>
-                        <p class="hint">«Загрузить файл» добавляет записи из копии и ничего не удаляет.</p>
                         <button type="button" class="export-btn" style="background:#d32f2f; margin-top: 15px;" onclick="clearAllData()"><span class="material-icons">delete_forever</span> Сбросить всё</button>
                     </div>
 
                     <div class="card card-wide theme-card" id="theme-card">
                         <h3><span class="material-icons">palette</span> Темы оформления</h3>
-                        <p class="hint">Две темы: «Уровни» (основная, светлая или тёмная вслед за телефоном) и «Windows 95: свойства». Нажмите на нужную.</p>
+                        <p class="hint">Темы разложены по папкам по стилю: Windows 95, Windows 95_Экстра (рабочий стол с панелью задач и «Пуском»), Windows Vista, Mac OS и ваши папки. Нажмите на папку, чтобы открыть её. У каждой темы свои звуки — при выборе вы их услышите. Свою тему можно создать на основе текущей: поменять цвета фона, окон, кнопок, текста и сохранить в нужную папку.</p>
                         <div class="theme-browser" id="theme-picker"></div>
                         <!-- 4.14.0: шрифты и иконка приложения перенесены в «Темы оформления» -->
-                        <section class="theme-sub" id="theme-pixel-font" hidden>
-                            <h4 class="theme-sub-title"><span class="material-icons">123</span> Шрифт цифр (Windows 95: свойства)</h4>
-                            <div id="pixel-font-settings" class="pf-choice"></div>
-                        </section>
                         <section class="theme-sub" id="theme-fonts">
                             <h4 class="theme-sub-title"><span class="material-icons">text_fields</span> Шрифты</h4>
                             <div id="font-settings"></div>
@@ -360,6 +715,22 @@
                     <div class="card layout-settings-card" id="layout-settings-card">
                         <h3><span class="material-icons">view_quilt</span> Разметка и меню</h3>
                         <div id="layout-settings"></div>
+                    </div>
+
+                    <div class="card admin-card" id="admin-card" hidden>
+                        <h3><span class="material-icons">admin_panel_settings</span> Администратор: пользователи</h3>
+                        <p class="hint">Кто вошёл в приложение и что делает. Видно только аккаунту администратора; данные собираются только с согласия пользователей.</p>
+                        <div id="admin-panel"></div>
+                    </div>
+
+                    <div class="card activity-card" id="activity-card" hidden>
+                        <h3><span class="material-icons">visibility</span> Журнал действий</h3>
+                        <div id="activity-settings"></div>
+                    </div>
+
+                    <div class="card ocr-card" id="ocr-card">
+                        <h3><span class="material-icons">document_scanner</span> Распознавание фото</h3>
+                        <div id="ocr-settings"></div>
                     </div>
 
                     <div class="card voice-card" id="voice-card">
@@ -395,6 +766,13 @@
                         <h4 class="menu-editor-subtitle">Как показывать категории</h4>
                         <div id="cat-view-settings"></div>
                     </div>
+
+                    <!-- 4.14.0: экран приветствия — как было / приветствие с картинкой или анимацией / без экрана (js/welcome.js) -->
+                    <div class="card welcome-card" id="welcome-card">
+                        <h3><span class="material-icons">waving_hand</span> Экран приветствия</h3>
+                        <div id="welcome-settings"></div>
+                    </div>
+
                     <div class="card menu-editor-card">
                         <h3><span class="material-icons">menu_open</span> Пункты меню</h3>
                         <p class="hint">Перетащите пункт за <span class="material-icons inline-icon">drag_indicator</span>, чтобы поменять порядок. <span class="material-icons inline-icon">remove_circle_outline</span> убирает пункт из меню, <span class="material-icons inline-icon">add_circle_outline</span> возвращает. «Настройки» убрать нельзя.</p>
@@ -403,22 +781,13 @@
                             <h4 class="menu-editor-subtitle">Убранные пункты</h4>
                             <ul class="menu-editor" id="menu-hidden"></ul>
                         </div>
+                        <div class="menu-pages-box" id="menu-pages-box">
+                            <h4 class="menu-editor-subtitle">Блоки как страницы меню</h4>
+                            <p class="hint">Работает в режиме «Страницы вместо блоков» (Разметка и меню): в меню остаются «Записи», «Стена», «Настройки», а любой блок можно добавить отдельным пунктом. Выберите блок из списка — он появится в меню перед «Настройками».</p>
+                            <ul class="menu-editor" id="menu-pages-list"></ul>
+                            <label class="field-inline menu-page-pick"><span>Добавить блок</span><select id="menu-page-select" onchange="addMenuPage(this.value)" aria-label="Добавить блок в меню страницей"></select></label>
+                        </div>
                         <button type="button" class="btn-secondary btn-block" onclick="resetMenu()"><span class="material-icons">restart_alt</span> Вернуть стандартное меню</button>
-                    </div>
-
-                    <div class="card home-card" id="home-card">
-                        <h3><span class="material-icons">space_dashboard</span> Главный экран</h3>
-                        <div id="home-settings"></div>
-                    </div>
-
-                    <div class="card apk-card" id="apk-card">
-                        <h3><span class="material-icons">android</span> Приложение Android</h3>
-                        <div id="apk-settings"></div>
-                    </div>
-
-                    <div class="card experimental-card" id="experimental-card">
-                        <h3><span class="material-icons">science</span> Экспериментальные функции</h3>
-                        <div id="exp-root"></div>
                     </div>
 
                     <div class="card changelog-card">
@@ -429,98 +798,7 @@
                         </div>
                         <div class="changelog">
                             <div class="cl-version">
-                                <h4>4.28.0 «Экстра» <span class="cl-tag">текущая</span></h4>
-                                <ul>
-                                    <li>Остались две темы: «Уровни» и «Windows 95: свойства».</li>
-                                    <li>Экраны обеих тем переделаны по макету.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.27.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Новая тема на выбор «Windows 95: свойства»: диаграмма, карта лимитов, крупный калькулятор.</li>
-                                    <li>В ней два шрифта цифр: Tiny5 и Press Start 2P.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.26.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Новая основная тема «Уровни»: сколько можно потратить сегодня и свободно до конца месяца.</li>
-                                    <li>Раздел «Лимиты» по категориям, сравнение с прошлым месяцем, «Отменить» после удаления.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.25.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Новая папка тем «Новый вид»: «Windows 95: без лишнего», «Android: неделя», «Чековая лента».</li>
-                                    <li>Прежние темы не изменились.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.24.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Раздел «Отчёты» и «Сводка по периодам» убраны; выгрузка и загрузка таблиц — в «Статистике».</li>
-                                    <li>«Экспериментальные функции» — теперь пункт Настроек; в нижней панели вместо «Ещё» — «Настройки».</li>
-                                    <li>На телефоне убран второй ползунок прокрутки.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.23.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Google Диск отключён; данные хранятся в аккаунте My Money, добавлена проверка сохранности.</li>
-                                    <li>Только страницы. Убраны котировки, покупки и экран приветствия.</li>
-                                    <li>Вместо «Масштаб» — кнопка «Скрыть». Восстановление из копии больше ничего не удаляет.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.22.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Окно записи сделано заново.</li>
-                                    <li>Убраны разделы «Зарплата», «Цены», «Стена», цели, чек по фото, «Мой банк» и калькулятор. Записи и данные не стираются.</li>
-                                    <li>Темы: только Windows 95, Windows 95_Экстра и Android. Язык: только русский.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.21.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Приложение Android: вход через Google (через браузер), вход по отпечатку и голосовой ввод средствами телефона.</li>
-                                    <li>Без интернета: значки, основной шрифт и библиотеки диаграмм, Excel и PDF теперь хранятся внутри программы.</li>
-                                    <li>Новый главный экран (кольцо лимита и три последние записи), запись нижней шторкой, спокойная светлая и тёмная тема.</li>
-                                    <li>Приложение Android: виджет на рабочий стол, ярлыки на значке, кнопка «Записать расход» в уведомлении, заставка и вибрация при сохранении.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.20.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Приложение для Android (APK, Android 10+): тот же My Money, открывается без интернета после первого запуска.</li>
-                                    <li>Системные уведомления по расписанию — подписки, «Доброе утро» и напоминание о выгрузке приходят и при закрытом приложении.</li>
-                                    <li>Обновление APK прямо из приложения (из облака GitHub); Excel и PDF сохраняются в «Загрузки». Новое: Настройки → «Приложение Android».</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.19.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Блок «Текущий баланс» убран полностью: из шапки и со «Стены». Вместе с ним в шапке больше нет даты, времени, погоды, курсов валют и котировки акции; погода и котировки остались на экране приветствия, курсы по-прежнему работают в конвертере валют. У котировок убрана кнопка «показывать в блоке баланса».</li>
-                                    <li>«Экспериментальные функции» включены по умолчанию: быстрая запись, лёгкая история (свайп, поиск, фильтры), нижняя панель с кнопкой «+» и статистика с одним главным графиком. Каждую можно выключить на странице функций — вид станет прежним. Идея «Главный баланс» ушла вместе с блоком, поэтому функций теперь четыре.</li>
-                                    <li>Дневной лимит и копилка работают как раньше (остаток лимита за день уходит в копилку), просто не показываются в шапке.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.18.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Новый пункт меню «Экспериментальные функции»: пять идей нового интерфейса, каждая включается отдельным переключателем. Выключили — всё как раньше, старый вид полностью сохранён.</li>
-                                    <li>1. Главный баланс: крупное число, полоса «потрачено сегодня из лимита», погода и курсы — под кнопкой «i». 2. Быстрая запись: сумма, клавиатура, лента категорий и две широкие кнопки «Расход» и «Доход». 3. Лёгкая история: свайп влево — удалить, вправо — изменить, поиск и фильтры. 4. Нижняя панель с кнопкой «+» и пунктом «Ещё». 5. Статистика: период и главный график, калькулятор и «Мой банк» — в окне; единые отступы и шрифты цифр.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.17.0 «Экстра»</h4>
-                                <ul>
-                                    <li>Перед сохранением Excel или PDF открывается окно выбора: период (сегодня, 3 дня, неделя, 2 недели, месяц, 3 месяца, год, всё время или свои даты) и категории с подкатегориями кнопками — по умолчанию выбраны все, можно оставить любое количество. Показано, сколько записей попадёт в файл; из этого же окна можно сохранить и Excel, и PDF.</li>
-                                    <li>В имени файла — даты периода, в заголовке PDF — период и пометка, если выбраны не все категории. Выбранный период запоминается.</li>
-                                </ul>
-                            </div>
-                            <div class="cl-version">
-                                <h4>4.16.0 «Экстра»</h4>
+                                <h4>4.16.0 «Экстра» <span class="cl-tag">текущая</span></h4>
                                 <ul>
                                     <li>Телефон, «Новая запись»: поле суммы выше, цифры суммы в два раза крупнее, кнопки цифровой клавиатуры больше (на ПК без изменений).</li>
                                     <li>Excel и PDF: мягкие пастельные цвета (мятный — доход, пудровый — расход, сливочный — итог дня, голубой — итог) и отдельные столбцы «Категория» и «Подкатегория». Загрузка таблицы понимает столбец «Подкатегория».</li>
@@ -871,69 +1149,29 @@
                         </div>
                     </div>
 
+                    <!-- Язык приложения (js/i18n.js) — последний блок настроек -->
+                    <div class="card lang-card" id="lang-card">
+                        <h3 data-i18n-skip><span class="material-icons">translate</span> Язык · Language · Тіл</h3>
+                        <div class="lang-list" id="lang-settings"></div>
+                        <p class="hint">После выбора приложение перезапустится на новом языке. Ваши записи, категории и комментарии не переводятся.</p>
+                    </div>
+
                     <!-- 4.6.0: название версии и год обновления — самое последнее в Настройках (js/script.js подставляет значения из js/admin.js) -->
-                    <p class="app-footer" id="app-footer"><span class="app-brand" data-i18n-skip><img src="images/logo.png" alt="" class="app-logo" onerror="this.style.display='none'"><b>Money Pro</b></span>My Money · версия <b id="app-footer-ver">4.18.0</b> «<span id="app-footer-name">Экстра</span>» · обновлено в <b id="app-footer-year">2026</b> году</p>
+                    <p class="app-footer" id="app-footer"><span class="app-brand" data-i18n-skip><img src="images/logo.png" alt="" class="app-logo" onerror="this.style.display='none'"><b>Money Pro</b></span>My Money · версия <b id="app-footer-ver">4.16.0</b> «<span id="app-footer-name">Экстра</span>» · обновлено в <b id="app-footer-year">2026</b> году</p>
                 </div>
             </main>
         </div>
 
-        <button type="button" class="fab-sync" onclick="syncNowButton()" title="Синхронизировать с аккаунтом My Money">
+        <button type="button" class="fab-sync" onclick="syncNowButton()" title="Синхронизировать с Google Диском">
             <span class="material-icons">sync</span>
         </button>
 
         <!-- Мобильное меню: сетка 4 колонки, два ряда. Пункты рисуются из script.js (renderMenus) -->
         <nav class="mobile-nav tabs" id="mobile-nav"></nav>
     </div>
-    <!-- ОКНО ЗАПИСИ (js/entry.js, css/entry.css) -->
-    <div id="entry" class="entry" hidden>
-        <div class="entry-back"></div>
-        <div class="entry-win" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-            <div class="entry-bar">
-                <b id="entry-title">Новый расход</b>
-                <button type="button" class="entry-x" aria-label="Закрыть"><span class="material-icons">close</span></button>
-            </div>
-            <div class="entry-body">
-                <input type="hidden" id="edit-id">
-                <div class="entry-type" role="group" aria-label="Тип записи">
-                    <button type="button" data-type="expense">Расход</button>
-                    <button type="button" data-type="income">Доход</button>
-                </div>
-                <div class="entry-amount">
-                    <input type="text" id="amount" placeholder="Сумма (₸)" inputmode="decimal" autocomplete="off" aria-label="Сумма">
-                    <select id="tx-currency" class="tx-currency" onchange="updateCurrencyHint()" aria-label="Валюта записи" title="Валюта записи">
-                        <option value="KZT">₸ KZT</option>
-                        <option value="USD">$ USD</option>
-                        <option value="EUR">€ EUR</option>
-                        <option value="RUB">₽ RUB</option>
-                    </select>
-                </div>
-                <p class="tx-currency-hint" id="tx-currency-hint" hidden aria-live="polite"></p>
-                <p class="voice-live" id="voice-live" hidden></p>
-                <p class="voice-result" id="voice-result" hidden></p>
-                <div class="cat-tiles" id="cat-tiles" role="group" aria-label="Категории"></div>
-                <div class="autocomplete-wrapper">
-                    <input type="text" id="category" placeholder="Категория (можно своими словами)" oninput="filterCategories()" onfocus="showCategories()" onblur="hideCategories()" autocomplete="off">
-                    <div id="category-dropdown" class="custom-dropdown" style="display:none;"></div>
-                </div>
-                <div class="entry-when">
-                    <button type="button" data-day="0">Сегодня</button>
-                    <button type="button" data-day="1">Вчера</button>
-                    <input type="datetime-local" id="tx-datetime" aria-label="Дата и время">
-                </div>
-                <div class="entry-note">
-                    <input type="text" id="tx-comment" maxlength="100" placeholder="Комментарий" autocomplete="off">
-                    <button type="button" class="voice-btn" id="voice-btn" onclick="toggleVoiceInput()" aria-pressed="false" title="Сказать голосом" aria-label="Сказать голосом"><span class="material-icons">mic</span></button>
-                </div>
-            </div>
-            <div class="entry-foot">
-                <div class="entry-keys" role="group" aria-label="Цифровая клавиатура"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="." aria-label="Запятая">,</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Стереть"><span class="material-icons">backspace</span></button></div>
-                <button type="button" class="entry-save" id="entry-save">Записать расход</button>
-            </div>
-        </div>
-    </div>
-
     <script src="js/config.js"></script>
-    <script src="js/ru.js"></script>
+    <!-- Языки: должен идти первым — подгружает словарь выбранного языка -->
+    <script src="js/i18n.js"></script>
     <script src="js/sound.js"></script>
     <script src="js/soundpicker.js"></script>
     <!-- 4.6.0: обои рабочего стола — раньше тем: темы папки «Windows 95_Экстра» берут отсюда свои обои по умолчанию -->
@@ -947,37 +1185,36 @@
     <script src="js/importer.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/emoji.js"></script>
+    <script src="js/quotes.js"></script>
+    <script src="js/goals.js"></script>
     <script src="js/currency.js"></script>
+    <script src="js/shopping.js"></script>
+    <script src="js/receipt.js"></script>
+    <script src="js/recognize.js"></script>
     <script src="js/notify.js"></script>
+    <script src="js/bank.js"></script>
     <script src="js/fonts.js"></script>
     <script src="js/icon.js"></script>
     <script src="js/voiceengines.js"></script>
     <script src="js/voice.js"></script>
+    <script src="js/obcatalog.js"></script>
+    <script src="js/wall.js"></script>
+    <script src="js/sizes.js"></script>
     <!-- 4.9.0: меню Настроек (список → страница одной настройки), «страницы вместо блоков», data-tab на <html> -->
     <script src="js/pages.js"></script>
     <script src="js/help.js"></script>
     <script src="js/switch.js"></script>
-    <script src="js/exportdlg.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/script.js"></script>
-    <!-- 4.18.0: «Экспериментальные функции» (подключается после script.js) -->
-    <script src="js/experimental.js"></script>
+    <script src="js/welcome.js"></script>
     <!-- 4.5: тема «Windows 95_Пуск» — значки и рабочий стол; идёт после script.js, подменяет showTab только пока тема выбрана -->
     <script src="js/desk95-icons.js"></script>
     <script src="js/desk95.js"></script>
-    <script src="js/desk95-tools.js"></script>
     <!-- 4.7: меню окон, значки блоков на рабочем столе, часы на панели задач и масштаб окон (используют общий объект window.DESK95 из desk95.js) -->
     <script src="js/desk95-menu.js"></script>
     <script src="js/desk95-desktop.js"></script>
-        <!-- 4.8.0: тема «Android» — волна-отклик при нажатии (работает только при html[data-w95="android"]) -->
+    <script src="js/desk95-tools.js"></script>
+    <!-- 4.8.0: тема «Android» — волна-отклик при нажатии (работает только при html[data-w95="android"]) -->
     <script src="js/android.js"></script>
-    <!-- 4.20.0: приложение Android (APK): уведомления, обновление, сохранение файлов -->
-    <script src="js/apk.js"></script>
-    <script src="js/home.js"></script>
-    <script src="js/entry.js"></script>
-    <script src="js/newthemes.js"></script>
-    <script src="js/levels.js"></script>
-    <script src="js/props95.js"></script>
-    <script src="js/screens.js"></script>
 </body>
 </html>

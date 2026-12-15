@@ -8,7 +8,7 @@ const THEME_KEY = 'finance_w95_theme';
 
 // 4.9.0: темы «iOS 6» и «iOS 6: тёмный лён» удалены. Свои темы, сделанные на их основе, не пропадают: цвета остаются,
 // основой становится стандартная тема.
-const REMOVED_THEME_IDS = ['ios6', 'ios6-linen', 'doom', 'metro', 'metro-lime', 'metro-magenta', 'metro-crimson', 'metro-emerald', 'metro-mango', 'metro-teal', 'metro-light', 'metro-neon', 'metro-leopard', 'aqua', 'mono', 'aero']; // 4.22.0: остались Windows 95, Windows 95_Экстра и Android
+const REMOVED_THEME_IDS = ['ios6', 'ios6-linen', 'doom']; // 4.12.3: «Doom 1993» удалена
 
 // Общие значения, которые темы могут переопределить
 const THEME_DEFAULTS = {
@@ -20,10 +20,63 @@ const THEME_DEFAULTS = {
     fontText: "'Tahoma', 'MS Sans Serif', 'Segoe UI', 'Roboto', Arial, sans-serif"
 };
 
+// Шрифт темы «Аква» (по мотивам Mac OS X 2000 года): системные шрифты, без файлов Apple
+const AQUA_FONT = "'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif";
+// Шрифт темы «Аэро»: системный шрифт Windows, на других устройствах — похожие
+const AERO_FONT = "'Segoe UI', 'Noto Sans', 'Open Sans', Tahoma, Arial, sans-serif";
+
 const LEOPARD_SPOT = (x, y, w, h) =>
     `radial-gradient(ellipse ${w}px ${h}px at ${x}px ${y}px, #9a6424 40%, #2b1a0b 42% 70%, transparent 72%)`;
 const LEOPARD_DOT = (x, y, r) => `radial-gradient(circle ${r}px at ${x}px ${y}px, #2b1a0b 85%, transparent 100%)`;
 
+// Шрифт темы «Метро»: тонкий гротеск с Google Fonts (без шрифтов Microsoft)
+const METRO_FONT = "'Open Sans', 'Noto Sans', 'Segoe UI', Roboto, Arial, sans-serif";
+const METRO_DARK = {
+    face: '#171717', light: '#3a3a3a', hilite: '#2a2a2a', shadow: '#000000', darkEdge: '#000000',
+    field: '#262626', text: '#ffffff', muted: '#a6a6a6', titleText: '#ffffff',
+    hover: '#2e2e2e', grid: '#3a3a3a', income: '#7ad151', expense: '#ff5a4a', desktop: '#000000'
+};
+// accent — цвет плиток; variant — особые правила в css/metro.css (light, neon, leopard)
+const METRO_VARIANTS = [
+    { id: 'metro', name: 'Метро: кобальт', accent: '#0050ef' },
+    { id: 'metro-lime', name: 'Метро: лайм', accent: '#8cb000' },
+    { id: 'metro-magenta', name: 'Метро: пурпур', accent: '#d80073' },
+    { id: 'metro-crimson', name: 'Метро: малиновый', accent: '#c1002b' },
+    { id: 'metro-emerald', name: 'Метро: изумруд', accent: '#008a00' },
+    { id: 'metro-mango', name: 'Метро: манго', accent: '#e08a00' },
+    { id: 'metro-teal', name: 'Метро: бирюза', accent: '#00a3a1' },
+    { id: 'metro-light', name: 'Метро: светлая', accent: '#1ba1e2', variant: 'light', dark: false,
+        face: '#f2f2f2', light: '#ffffff', hilite: '#e6e6e6', shadow: '#bdbdbd', darkEdge: '#9e9e9e',
+        field: '#ffffff', text: '#000000', muted: '#5c5c5c', hover: '#e6e6e6', grid: '#d6d6d6',
+        income: '#1b7a2b', expense: '#c4231a', desktop: '#ffffff' },
+    { id: 'metro-neon', name: 'Метро: неон', accent: '#b13cff', accent2: '#00e5ff', variant: 'neon', sounds: 'neon',
+        face: '#0e0820', field: '#160d2e', text: '#f2ecff', muted: '#b8a9e0', hover: '#1f1440', grid: '#2e2152',
+        income: '#4fe39b', expense: '#ff5c8a', desktop: '#05010d',
+        pattern: 'linear-gradient(rgba(177,60,255,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,.08) 1px, transparent 1px)',
+        patternSize: '32px 32px' },
+    { id: 'metro-leopard', name: 'Метро: леопард', accent: '#c47a1c', accent2: '#e0a040', variant: 'leopard', sounds: 'leopard',
+        face: '#1e1309', field: '#2a1b0d', text: '#fff6e6', muted: '#d8bf98', hover: '#352211', grid: '#4a3218',
+        income: '#8fd16a', expense: '#ff7a5c', desktop: '#2b1a0b',
+        pattern: [
+            LEOPARD_SPOT(18, 22, 14, 11), LEOPARD_SPOT(70, 15, 11, 13), LEOPARD_SPOT(46, 58, 13, 10),
+            LEOPARD_SPOT(98, 50, 10, 12), LEOPARD_SPOT(20, 92, 12, 11), LEOPARD_SPOT(78, 96, 14, 10),
+            LEOPARD_DOT(52, 28, 4), LEOPARD_DOT(108, 82, 3), LEOPARD_DOT(36, 76, 3), LEOPARD_DOT(8, 60, 3)
+        ].join(', '),
+        patternSize: '120px 120px' }
+];
+
+function metroTheme(v) {
+    const { accent, accent2, ...rest } = v;
+    return {
+        sounds: 'metro', folder: 'metro', cssId: 'metro', dark: true, ...METRO_DARK,
+        title: accent, title2: accent2 || accent, select: accent,
+        fontUi: METRO_FONT, fontText: METRO_FONT,
+        ...rest
+    };
+}
+
+// «Android» (4.8.0) — по мотивам современного Android (Material 3 Expressive, «Material You»): тональные цвета вместо рамок,
+// крупные скругления, пилюли-индикаторы в меню, переключатели с кружком, плавающая кнопка, «стеклянные» панели.
 // Цвета — тональные палитры Material 3 (поверхность → контейнеры → акцент); из них собраны поля обычной темы:
 //   desktop = фон (surface), face = карточки (surface container), light = самый светлый слой, hilite = слой выше карточки,
 //   field = поля ввода (surface highest), title = главный цвет (primary), title2 = контейнер главного цвета,
@@ -176,34 +229,60 @@ const W95_THEMES = [
         pattern: 'linear-gradient(rgba(122,47,184,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(29,154,166,.14) 1px, transparent 1px)',
         patternSize: '28px 28px' },
     // «Аква» — отдельный стиль по мотивам первой Mac OS X (2000): форма окон, кнопок и меню задаётся в css/aqua.css,
-    // который действует только при этой теме (html[data-w95="aqua"]),
-    // «Android» — Material 3: пять цветовых вариантов (форма — css/android.css)
-    ...ANDROID_PALETTES.map(p => androidTheme(p)),
-    // 4.25.0: три отдельные темы с другим главным экраном (js/newthemes.js, css/newthemes.css действуют только при
-    // data-w95-variant="v95clean" | "week" | "receipt"). Остальные темы не меняются.
-    { id: 'nt-clean', name: 'Windows 95: без лишнего', folder: 'newlook', cssId: 'standard', variant: 'v95clean', sounds: 'classic',
-        face: '#c0c0c0', title: '#000080', title2: '#000080', desktop: '#008080', select: '#000080',
-        fontUi: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif" },
-    { ...androidTheme({ ...ANDROID_PALETTES[1], id: 'nt-week', name: 'Android: неделя', v: 'week' }), folder: 'newlook' },
-    // 4.27.0: «Windows 95: свойства» (js/props95.js, css/props95.css)
-    { id: 'props95', name: 'Windows 95: свойства', folder: 'newlook', cssId: 'standard', variant: 'props95', sounds: 'classic',
-        face: '#cbc7ce', light: '#ffffff', hilite: '#e6e3e8', shadow: '#847f88', field: '#ffffff', text: '#151117', muted: '#4a444e',
-        titleText: '#ffffff', title: '#4e1f63', title2: '#9c5ba8', desktop: '#3f2a4f', select: '#4e1f63', hover: '#dcd6e0', grid: '#b7b1bb',
-        fontUi: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif", fontText: "'Tahoma', 'Segoe UI', 'Roboto', Arial, sans-serif" },
-    { id: 'nt-receipt', name: 'Чековая лента', folder: 'newlook', cssId: 'standard', variant: 'receipt', sounds: 'wood',
-        face: '#ffffff', light: '#ffffff', hilite: '#ffffff', shadow: '#9a9a9a', dark: '#ffffff', field: '#ffffff', text: '#111111',
-        muted: '#555555', titleText: '#111111', title: '#ffffff', title2: '#ffffff', desktop: '#26305c', select: '#26305c',
-        hover: '#eef0f8', grid: '#d0d0d0', income: '#1740a8', expense: '#111111',
-        fontUi: "'PT Mono', 'Courier New', monospace", fontText: "'PT Mono', 'Courier New', monospace" }
+    // который действует только при этой теме (html[data-w95="aqua"])
+    { id: 'aqua', name: 'Аква', sounds: 'glass', folder: 'mac',
+        face: '#ececec', light: '#ffffff', hilite: '#f6f6f6', shadow: '#a9a9a9', dark: '#6e6e6e',
+        field: '#ffffff', text: '#1a1a1a', muted: '#555555', titleText: '#1a1a1a',
+        hover: '#e3edfb', grid: '#d8d8d8', income: '#1e7b34', expense: '#c0392b',
+        title: '#ececec', title2: '#cfcfcf', desktop: '#1f5fc8', select: '#3875d7',
+        pattern: 'radial-gradient(ellipse 55% 45% at 16% 10%, rgba(255,255,255,.32), rgba(255,255,255,0) 70%), ' +
+            'linear-gradient(160deg, #1f5fc8 0%, #4d9cf2 48%, #1846a8 100%)',
+        patternSize: 'cover',
+        fontUi: AQUA_FONT, fontText: AQUA_FONT },
+    // «Классика 1-бит» — по мотивам самых первых чёрно-белых систем Макинтоша (1984): полосатые заголовки,
+    // жёсткие тени, рабочий стол из шахматных точек. Форма — в css/mono.css (только при html[data-w95="mono"]).
+    // Цветные остаются лишь суммы дохода/расхода и диаграммы, чтобы их можно было различать.
+    { id: 'mono', name: 'Классика 1-бит', sounds: 'beep', folder: 'mac',
+        face: '#ffffff', light: '#ffffff', hilite: '#ffffff', shadow: '#000000', dark: '#000000',
+        field: '#ffffff', text: '#000000', muted: '#333333', titleText: '#ffffff',
+        hover: '#ffffff', grid: '#000000', income: '#006b24', expense: '#a8000e',
+        title: '#000000', title2: '#000000', desktop: '#808080', select: '#000000',
+        pattern: 'repeating-conic-gradient(#000000 0 25%, #ffffff 0 50%)',
+        patternSize: '2px 2px',
+        fontUi: "'Pixelify Sans', 'Courier New', monospace",
+        fontText: "Verdana, Tahoma, 'Segoe UI', Arial, sans-serif" },
+    // «Аэро» — по мотивам Windows Vista: полупрозрачные «стеклянные» рамки окон с размытием и бликами,
+    // светлая рабочая область, глянцевые кнопки, чёрная стеклянная панель задач. Форма — в css/vista.css
+    // (только при html[data-w95="aero"]). Цвет стекла берётся из title/title2 — его можно поменять в своей теме.
+    { id: 'aero', name: 'Аэро', sounds: 'aero', folder: 'vista',
+        face: '#ffffff', light: '#ffffff', hilite: '#f4f7fb', shadow: '#a0a0a0', dark: '#3c3c3c',
+        field: '#ffffff', text: '#1e1e1e', muted: '#5a5a5a', titleText: '#000000',
+        hover: '#e5f3fb', grid: '#dadada', income: '#1e7b34', expense: '#c0392b',
+        title: '#8fb8e0', title2: '#4f86c2', desktop: '#0b3d4f', select: '#3399ff',
+        pattern: 'radial-gradient(ellipse 70% 38% at 28% 62%, rgba(120,220,170,.55), rgba(120,220,170,0) 70%), ' +
+            'radial-gradient(ellipse 60% 32% at 76% 34%, rgba(90,170,235,.55), rgba(90,170,235,0) 70%), ' +
+            'radial-gradient(ellipse 42% 22% at 55% 82%, rgba(200,255,225,.35), rgba(200,255,225,0) 70%), ' +
+            'linear-gradient(160deg, #06303f 0%, #0b5a63 45%, #0a2f52 100%)',
+        patternSize: 'cover',
+        fontUi: AERO_FONT, fontText: AERO_FONT },
+    // «Метро» — по мотивам плиточного интерфейса мобильной Windows 8: плоские цветные плитки вместо меню,
+    // огромные строчные заголовки разделов на полэкрана, тонкий шрифт, никаких рамок и теней.
+    // Форма — в css/metro.css (только при html[data-w95="metro"]); 10 вариантов отличаются цветом акцента и фона.
+    ...METRO_VARIANTS.map(v => metroTheme(v)),
+    // «Android» (4.8.0) — Material 3 Expressive: тональные карточки, пилюли в меню, переключатели-кружки, плавающая кнопка.
+    // Пять вариантов (3 светлых и 2 тёмных) в одной папке; форма — css/android.css (только при html[data-w95="android"]).
+    ...ANDROID_PALETTES.map(p => androidTheme(p))
 ];
 
 let currentThemeId = 'standard';
 
 // Папки в настройках: встроенные стили плюс папки, которые пользователь создал для своих тем
 const THEME_FOLDERS = [
-    { id: 'newlook', name: 'Новый вид' },
     { id: 'win95', name: 'Windows 95' },
     { id: 'desk95x', name: 'Windows 95_Экстра' },
+    { id: 'vista', name: 'Windows Vista' },
+    { id: 'mac', name: 'Mac OS' },
+    { id: 'metro', name: 'Windows 8 Метро' },
     { id: 'android', name: 'Android' }
 ];
 const CUSTOM_FOLDER_DEFAULT = 'Мои темы';
@@ -245,50 +324,6 @@ function onCustomThemesChanged() {
     if (saved && saved !== currentThemeId && customThemes.some(c => c.id === saved)) applyTheme(saved, { save: false });
     else if (String(currentThemeId).startsWith('ct') && !customThemes.some(c => c.id === currentThemeId)) applyTheme('standard');
     else renderThemePicker();
-}
-
-// 4.21.0: «Спокойная» — светлая или тёмная вслед за телефоном
-const CALM_LIGHT = ANDROID_PALETTES.find(p => p.id === 'android-ocean');
-const CALM_DARK = { v: 'ocean', dark: true, sounds: 'material',
-    primary: '#b0c6ff', onPrimary: '#002d6f', primaryContainer: '#00429b', secondaryContainer: '#3b4663',
-    surface: '#111318', surfaceLowest: '#0c0e13', surfaceContainer: '#1d2024', surfaceHigh: '#282a2f', surfaceHighest: '#33353a',
-    onSurface: '#e2e2e9', onSurfaceVariant: '#c4c6d0', outline: '#8e9099', outlineVariant: '#44474f', income: '#80d485', expense: '#ffb4a9' };
-const calmQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function calmTheme() {
-    const p = calmQuery && calmQuery.matches ? CALM_DARK : CALM_LIGHT;
-    return androidTheme({ ...p, id: 'calm', name: 'Спокойная (как в телефоне)' });
-}
-W95_THEMES.push(calmTheme());
-if (calmQuery && calmQuery.addEventListener) calmQuery.addEventListener('change', () => {
-    const t = W95_THEMES.find(x => x.id === 'calm');
-    Object.assign(t, calmTheme());
-    if (currentThemeId === 'calm') applyTheme('calm', { save: false });
-});
-
-// 4.26.0: «Уровни» — основная тема, светлая или тёмная вслед за телефоном (js/levels.js, css/levels.css)
-function levelsTheme() {
-    const dark = !!(calmQuery && calmQuery.matches);
-    const p = dark ? { ...CALM_DARK } : { ...CALM_LIGHT, primary: '#2443d8', primaryContainer: '#dce1f8', secondaryContainer: '#dce1f8',
-        surface: '#f3f4f7', surfaceLowest: '#ffffff', surfaceContainer: '#ffffff', surfaceHigh: '#eef0f6', surfaceHighest: '#e9ebf2',
-        onSurface: '#15171e', onSurfaceVariant: '#565b6b', outlineVariant: '#e1e3ea' };
-    const font = "'Manrope', 'Roboto', system-ui, sans-serif";
-    return { ...androidTheme({ ...p, id: 'levels', name: 'Уровни (основная)', v: 'levels' }), folder: 'newlook', fontUi: font, fontText: font };
-}
-W95_THEMES.splice(W95_THEMES.findIndex(t => t.folder === 'newlook'), 0, levelsTheme());
-if (calmQuery && calmQuery.addEventListener) calmQuery.addEventListener('change', () => {
-    Object.assign(W95_THEMES.find(x => x.id === 'levels'), levelsTheme());
-    if (currentThemeId === 'levels') applyTheme('levels', { save: false });
-});
-
-// Тема при запуске. С 4.26.0 один раз всем включается «Уровни»; дальше действует выбор человека
-function startThemeId() {
-    let id = '';
-    try {
-        id = localStorage.getItem(THEME_KEY) || '';
-        if (!['levels', 'props95'].includes(id) || !localStorage.getItem('finance_levels_done')) { id = 'levels'; localStorage.setItem(THEME_KEY, id); }
-        localStorage.setItem('finance_levels_done', '1');
-    } catch (e) {}
-    return id || 'levels';
 }
 
 function themeById(id) {
@@ -333,10 +368,7 @@ function shadeColor(hex, factor) {
     return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
 }
 
-// 4.28.0: остались две темы. Любой прежний выбор (в том числе своя тема) заменяется основной
-const MM_THEMES = ['levels', 'props95'];
 function applyTheme(id, opts = {}) {
-    if (!MM_THEMES.includes(id)) id = 'levels';
     applyResolvedTheme(resolveTheme(id), opts);
 }
 
@@ -389,7 +421,8 @@ function applyResolvedTheme(t, { save = true, preview = false, render = true } =
 }
 
 function applySavedTheme() {
-    let id = startThemeId();
+    let id = 'standard';
+    try { id = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
     // тема удалена (iOS 6, 4.9.0) или не найдена — стандартная, и это запоминается
     if (REMOVED_THEME_IDS.includes(id)) {
         id = 'standard';
@@ -481,10 +514,37 @@ function themeSwatchHtml(t) {
 }
 
 // Выбор темы в настройках: папки по стилям, внутри — мини-окошки тем. Папки нарисованы в стиле текущей темы.
-function renderThemePicker() {
+function renderThemePicker({ animate = false, origin = '' } = {}) {
     const box = document.getElementById('theme-picker');
     if (!box) return;
-    box.innerHTML = `<div class="theme-picker">${MM_THEMES.map(id => themeSwatchHtml(resolveTheme(id))).join('')}</div>`;
+    const folders = themeFolders();
+    if (openThemeFolder && !folders.some(f => f.id === openThemeFolder)) openThemeFolder = null;
+    const cur = resolveTheme(currentThemeId);
+
+    const folderHtml = folders.map(f => {
+        const open = f.id === openThemeFolder;
+        return `<button type="button" class="theme-folder${open ? ' is-open' : ''}${open && animate ? ' tf-anim' : ''}${f.id === cur.folder ? ' is-current' : ''}${f.user ? ' is-user' : ''}" data-folder="${themeEsc(f.id)}" onclick="toggleThemeFolder(this.dataset.folder, this)" aria-expanded="${open}">
+            ${THEME_FOLDER_ICON}<span class="tf-name">${themeEsc(f.name)}</span><span class="tf-count">${themeCountLabel(themesInFolder(f.id).length)}</span>
+        </button>`;
+    }).join('');
+
+    let panel = '';
+    const openFolder = folders.find(f => f.id === openThemeFolder);
+    if (openFolder) {
+        const items = themesInFolder(openFolder.id);
+        panel = `<div class="theme-folder-panel${animate ? ' is-opening' : ''}" id="theme-folder-panel" role="region" aria-label="Папка ${themeEsc(openFolder.name)}"${origin ? ` style="--tf-origin:${origin}"` : ''}>
+            <div class="tf-panel-head">${THEME_FOLDER_ICON}<b class="tf-panel-title">${themeEsc(openFolder.name)}</b>
+                <button type="button" class="tf-panel-close" onclick="toggleThemeFolder(null)" aria-label="Закрыть папку" title="Закрыть папку"><span class="material-icons">close</span></button>
+            </div>
+            <div class="theme-picker">${items.length ? items.map(themeSwatchHtml).join('') : '<p class="hint">Папка пуста</p>'}</div>
+        </div>`;
+    }
+
+    const actions = `<div class="theme-actions">
+        <button type="button" class="btn-primary" onclick="openThemeEditor()"><span class="material-icons">palette</span> Создать тему на основе текущей</button>
+        ${cur.custom ? `<button type="button" class="btn-secondary" onclick="openThemeEditor(currentThemeId)"><span class="material-icons">edit</span> Изменить «${themeEsc(cur.name)}»</button>` : ''}
+    </div>`;
+    box.innerHTML = `<div class="theme-folders">${folderHtml}</div>${panel}${actions}`;
 }
 
 // Открыть / закрыть папку с анимацией (не дольше 0,35 с)
@@ -558,7 +618,7 @@ function openThemeEditor(editId = '') {
         prevId: currentThemeId,
         name: editing ? editing.name : `${cur.name} — моя`.slice(0, 30),
         folder: cur.folder,
-        base: cur.folder === 'newlook' ? cur.id : (editing && /^nt-/.test(editing.base) ? editing.base : cur.cssId),
+        base: cur.cssId,
         colors: themeEditableColors(cur),
         patternOff: cur.pattern === 'none' && themeById(cur.cssId).pattern !== undefined && themeById(cur.cssId).pattern !== 'none'
     };
@@ -589,7 +649,7 @@ function openThemeEditor(editId = '') {
                 <label class="te-field"><span>Основа: вид окон, кнопок и звуки</span><select id="te-base">${baseOptions}</select></label>
                 <div class="te-colors">${colorInputs}</div>
                 <label class="te-check"><input type="checkbox" id="te-pattern"${s.patternOff ? '' : ' checked'}> <span>Узор / картинка на фоне (как у основы)</span></label>
-                <p class="hint">Изменения видны сразу. Тема сохраняется на этом устройстве и в аккаунте My Money.</p>
+                <p class="hint">Изменения видны сразу. Тема сохраняется на этом устройстве и в аккаунте Google.</p>
             </div>
             <div class="export-sheet-actions">
                 <button type="button" class="btn-primary" data-act="save"><span class="material-icons">save</span> Сохранить</button>
@@ -694,7 +754,7 @@ function saveThemeFromEditor(asNew) {
     applyTheme(id);
     if (typeof playSound === 'function') playSound('success');
     if (typeof showToast === 'function') showToast(`Тема «${entry.name}» сохранена в папку «${entry.folder}»`);
-    if (typeof updateUI === 'function') updateUI(true); // отправить в аккаунт
+    if (typeof updateUI === 'function') updateUI(true); // отправить в аккаунт Google
 }
 
 function deleteCustomTheme(id) {

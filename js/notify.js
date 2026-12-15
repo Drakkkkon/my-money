@@ -31,16 +31,14 @@ function almatyHour() {
 
 // ---------- Показ уведомления ----------
 function notifySupported() {
-    return !!window.MMApp || 'Notification' in window;
+    return 'Notification' in window;
 }
 
 function notifyPermission() {
-    if (window.MMApp) return window.MMApp.notifyAllowed() ? 'granted' : 'default'; // приложение Android
     return notifySupported() ? Notification.permission : 'unsupported';
 }
 
 async function requestNotifyPermission() {
-    if (window.MMApp) { window.MMApp.notifyAsk(); return; }
     if (!notifySupported()) { alert('Этот браузер не умеет показывать уведомления. На iPhone добавьте сайт на экран «Домой» (iOS 16.4+) и откройте оттуда.'); return; }
     try {
         const p = await Notification.requestPermission();
@@ -56,9 +54,7 @@ async function showNotice(title, body, tag) {
     try { localStorage.setItem(NOTIFY_LOG_KEY, JSON.stringify(log.slice(0, 30))); } catch (e) {}
     renderNotifyLog();
     let shown = false;
-    if (window.MMApp) {
-        if (notifyPermission() === 'granted') window.MMApp.notify('mymoney-' + (tag || Date.now()), title, body);
-    } else if (notifyPermission() === 'granted') {
+    if (notifyPermission() === 'granted') {
         const opts = { body, tag: 'mymoney-' + (tag || Date.now()), icon: 'images/icon-192.png', badge: 'images/icon-192.png', lang: 'ru', renotify: true };
         try {
             const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -141,6 +137,12 @@ function checkSubReminders() {
 
 // ---------- Утро 9:00 ----------
 function morningText() {
+    const goals = typeof sortedGoals === 'function' ? sortedGoals().filter(g => goalSaved(g) < g.price) : [];
+    if (goals.length) {
+        const g = goals[0];
+        const left = g.price - goalSaved(g);
+        return `Ваши цели: накопить на «${g.title}» — осталось ${fmtTenge(left)}` + (goals.length > 1 ? ` (и ещё ${goals.length - 1})` : '') + '.';
+    }
     return manualLimit > 0 ? `Дневной лимит на сегодня: ${fmtTenge(manualLimit)}. Хорошего дня!` : 'Хорошего дня! Добавьте цель в разделе «Цели», и я буду напоминать о ней по утрам.';
 }
 
@@ -277,7 +279,7 @@ async function checkDailyExport() {
     try {
         showNotice('Выгрузка за день готова', await exportDay(day), 'export');
     } catch (e) {
-        showNotice('Выгрузка за день не удалась', 'Не получилось создать файлы: ' + (e.message || e) + '. Выгрузите их вручную в «Статистике».', 'export');
+        showNotice('Выгрузка за день не удалась', 'Не получилось создать файлы: ' + (e.message || e) + '. Выгрузите их вручную в «Отчётах».', 'export');
     } finally {
         dailyExportRunning = false;
     }
@@ -293,6 +295,7 @@ function runNotifyChecks() {
     try { checkSubReminders(); } catch (e) { console.warn('Напоминания подписок', e); }
     try { checkMorning(); } catch (e) { console.warn('Утреннее уведомление', e); }
     checkDailyExport().catch(e => console.warn('Выгрузка за день', e));
+    if (typeof checkBankAlerts === 'function') { try { checkBankAlerts(); } catch (e) {} }
 }
 
 // ---------- Настройки подписки: время и напоминания ----------
@@ -301,7 +304,7 @@ function remindersLabel(list) {
     if (!list.length) return tr('без напоминаний');
     return NOTIFY_OFFSETS.filter(o => list.includes(o.id)).map((o, i) => {
         const s = tr(o.label);
-        return i === 0 ? s : s[0].toLowerCase() + s.slice(1);
+        return i === 0 || appLang === 'de' ? s : s[0].toLowerCase() + s.slice(1);
     }).join(', ');
 }
 
@@ -372,6 +375,7 @@ async function renderNotifySettings() {
         ${perm !== 'granted' && perm !== 'unsupported' ? '<button type="button" class="btn-primary btn-block" onclick="requestNotifyPermission()"><span class="material-icons">notifications</span> Разрешить уведомления</button>' : ''}
         <label class="hdr-part"><input type="checkbox" ${n.morning ? 'checked' : ''} onchange="setNotifyPref('morning', this.checked)"> Каждое утро в 9:00: «Доброе утро» и ваши цели</label>
         <label class="hdr-part"><input type="checkbox" ${n.daily ? 'checked' : ''} onchange="setNotifyPref('daily', this.checked)"> В 23:00 сохранять Excel и PDF с записями за день</label>
+        <label class="hdr-part"><input type="checkbox" ${n.bank ? 'checked' : ''} onchange="setNotifyPref('bank', this.checked)"> Предупреждения по банковскому счёту</label>
         <p class="hint">Напоминания для новых подписок (у каждой подписки меняются кнопкой <span class="material-icons inline-icon">notifications</span> в «Подписках»):</p>
         <div class="remind-opts">${NOTIFY_OFFSETS.map(o => `<label class="remind-opt"><input type="checkbox" value="${o.id}" ${n.subDefault.includes(o.id) ? 'checked' : ''} onchange="setDefaultReminder('${o.id}', this.checked)"> ${o.label}</label>`).join('')}</div>
         <h4 class="notify-sub">Папка для выгрузок за день</h4>
@@ -387,7 +391,7 @@ async function renderNotifySettings() {
             <button type="button" class="btn-secondary" onclick="exportTodayNow()"><span class="material-icons">download</span> Выгрузить за сегодня</button>
             <button type="button" class="btn-secondary" onclick="showNotice('Проверка', 'Уведомления My Money работают.', 'test')"><span class="material-icons">notification_add</span> Проверить</button>
         </div>
-        <p class="hint">${window.MMApp ? 'В приложении напоминания приходят, даже когда оно закрыто. Если опаздывают, отключите для My Money экономию батареи в настройках телефона. После «Остановить принудительно» откройте приложение ещё раз.' : 'Сайт не может «разбудить» телефон без своего сервера: уведомления приходят, пока приложение открыто или свёрнуто и телефон его не закрыл. Пропущенные напоминания покажутся при следующем открытии. Чтобы срабатывало надёжнее, установите приложение на главный экран и не закрывайте его смахиванием.'}</p>
+        <p class="hint">Сайт не может «разбудить» телефон без своего сервера: уведомления приходят, пока приложение открыто или свёрнуто и телефон его не закрыл. Пропущенные напоминания покажутся при следующем открытии. Чтобы срабатывало надёжнее, установите приложение на главный экран и не закрывайте его смахиванием.</p>
         <h4 class="notify-sub">Последние уведомления</h4>
         <div class="notify-log" id="notify-log"></div>`;
     renderNotifyLog();

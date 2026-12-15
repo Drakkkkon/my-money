@@ -11,7 +11,7 @@ html[data-c-btn] body .btn-primary, html[data-c-btn] body .btn-secondary,
 html[data-c-btn] body .btn-income, html[data-c-btn] body .btn-expense,
 html[data-c-btn] body .export-btn, html[data-c-btn] body .pay-btn,
 html[data-c-btn] body label.btn-secondary, html[data-c-btn] body #settings button:not(.menu-row-btn),
-html[data-c-btn] body #statistics .export-btn, html[data-c-btn] body #add-btns .btn-income,
+html[data-c-btn] body #reports .export-btn, html[data-c-btn] body #add-btns .btn-income,
 html[data-c-btn] body #add-btns .btn-expense, html[data-c-btn] body #salary .btn-income,
 html[data-c-btn] body .icon-btn, html[data-c-btn] body .tx-actions button,
 html[data-c-btn] body .sub-actions button, html[data-c-btn] body .export-sheet-actions > button,
@@ -27,7 +27,7 @@ html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .btn-primary, htm
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .btn-income, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .btn-expense,
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .export-btn, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .pay-btn,
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body label.btn-secondary, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #settings button:not(.menu-row-btn),
-html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #statistics .export-btn, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #add-btns .btn-income,
+html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #reports .export-btn, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #add-btns .btn-income,
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #add-btns .btn-expense, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body #salary .btn-income,
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .icon-btn, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .tx-actions button,
 html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .sub-actions button, html[data-c-btn]:is([data-w95="aqua"], [data-w95="aero"]) body .export-sheet-actions > button,
@@ -43,6 +43,7 @@ html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .tx-container > 
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body header,
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .export-sheet,
 html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body .theme-folder-panel { background: var(--w95-face) !important; }
+html[data-c-face]:is([data-w95="aqua"], [data-w95="mono"]) body header .balance-card { background: transparent !important; }
 
 /* Поля ввода и списки */
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body input:not([type="hidden"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -51,6 +52,8 @@ html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body select { backgr
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #tx-list,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #subs-list,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body #salary-list,
+html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .balance-main,
+html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .balance-info,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .kpi,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .chart-box,
 html[data-c-field]:is([data-w95="aqua"], [data-w95="mono"]) body .calc-display,
