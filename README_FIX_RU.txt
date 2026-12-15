@@ -2,6 +2,9 @@
 Версии 4.17.0–4.28.0 не потеряны: они остались в истории этого репозитория и в архивах Мое_сайты (maymani, ветка archives, папка money).
 Папка android-app сохранена: приложение Android только открывает этот сайт, новый APK для отката не нужен.
 
+WINDOWS (16.12.2026): папка windows — программа My Money для Windows 4.16.0 (WinForms на .NET Framework 4.8 + Edge WebView2, как iLife Lite). Открывает этот сайт; сама предлагает новую версию программы по windows/update.json.
+Сборка: dotnet publish -c Release -o out (нужен .NET SDK 8), затем node make-installer.cjs out (нужен NSIS) → dist/MyMoney_Setup_v4.16.0.exe. Установщик — в ветку archives репозитория Drakkkkon/maymani (папка money/, Git LFS); потом windows/update.json (сначала файл, потом update.json).
+
 My Money v4.16.0 «Экстра» — сайт
 
 Что нового в 4.16.0 (правки к 4.15.0):
