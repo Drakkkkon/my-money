@@ -4,7 +4,7 @@
 // Важно: запрос самой страницы (navigate) нельзя пересоздавать с параметрами — браузер выдаёт ошибку,
 // и раньше из-за этого всегда открывалась старая копия index.html из кэша (в установленном приложении
 // старая страница + новые скрипты ломали запуск). Теперь страница запрашивается по адресу.
-const CACHE = 'my-money-v35';
+const CACHE = 'my-money-v36';
 const CORE = [
     './',
     'index.html',
@@ -24,6 +24,9 @@ const CORE = [
     'css/v46.css',
     'css/android.css',
     'css/pages.css',
+    'css/v47.css',
+    'js/icons95.js',
+    'js/start95.js',
     'js/android.js',
     'js/pages.js',
     'js/desk95-walls.js',

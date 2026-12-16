@@ -1,0 +1,83 @@
+/* =========================================================================
+   4.30.0 — обновлённый вид Windows 95 (тема «Windows (стандартная)», html[data-w95="standard"])
+   • пиксельные значки меню (js/icons95.js);
+   • на телефоне — панель задач с кнопкой «Пуск» (js/start95.js) вместо сетки из десяти кнопок;
+   • суммы на чёрных светодиодных панелях (шрифт VT323);
+   • мягче оттенки доходов/расходов, сегментные полосы прогресса остаются как были.
+   Остальные темы не затронуты.
+   ========================================================================= */
+
+/* значок ic95: рисуется 1:1 (32×32), чтобы пиксели были ровными */
+.ic95 { display: none; }
+html[data-w95="standard"] body .ic95 { display: inline-flex; flex: none; width: 32px; height: 32px; }
+html[data-w95="standard"] body .ic95 svg { width: 32px; height: 32px; display: block; image-rendering: pixelated; }
+html[data-w95="standard"] body :is(.sidebar-nav, .mobile-nav) button .ic95 + .material-icons { display: none !important; }
+
+/* ---------- меню слева (ПК) ---------- */
+html[data-w95="standard"] body .sidebar-nav button { min-height: 44px; gap: 10px; }
+html[data-w95="standard"] body .sidebar-nav button .ic95 { margin-left: -2px; }
+html[data-w95="standard"] body .sidebar-nav button.active { background: var(--w95-select) !important; }
+html[data-w95="standard"] body .sidebar-nav button.active .nav-label { color: #fff !important; }
+
+/* ---------- светодиодная панель суммы ---------- */
+html[data-w95="standard"] body .stats-summary .stat-value {
+    background: #000 !important; color: #39ff6a !important;
+    font-family: 'VT323', 'Open Sans', monospace !important; font-weight: 400 !important;
+    font-size: 48px !important; line-height: 1.05; letter-spacing: 1px; text-align: right;
+    padding: 6px 12px !important; box-shadow: var(--w95-sunken) !important; text-shadow: 0 0 6px rgba(57, 255, 106, .45);
+}
+html[data-w95="standard"] body .stats-summary .stat-value.amount-expense { color: #ff7a66 !important; text-shadow: 0 0 6px rgba(255, 122, 102, .45); }
+html[data-w95="standard"] body .stats-summary .stat-value.amount-income { color: #39ff6a !important; }
+
+/* итоги периода: тёмный зелёный и красный на светлом, чтобы читалось лучше */
+html[data-w95="standard"] body .kpi-value.amount-income, html[data-w95="standard"] body .kpi-value.income { color: #006400 !important; }
+html[data-w95="standard"] body .kpi-value.amount-expense, html[data-w95="standard"] body .kpi-value.expense { color: #b00000 !important; }
+
+/* ---------- панель задач (телефон, нижнее меню) ---------- */
+#task95, #start95, #start95-shade { display: none; }
+@media (max-width: 768px) {
+    html[data-w95="standard"][data-menu="bottom"] { --mobile-nav-h: 60px !important; }
+    html[data-w95="standard"][data-menu="bottom"] body .mobile-nav { display: none !important; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; box-sizing: border-box;
+        align-items: stretch; gap: 4px; padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
+        background: var(--w95-face); box-shadow: inset 0 1px 0 var(--w95-light), inset 0 2px 0 var(--w95-hilite), 0 -1px 0 var(--w95-shadow);
+    }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 button {
+        display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 54px; margin: 0;
+        padding: 2px 4px; background: var(--w95-face) !important; color: var(--w95-text) !important; border: 0 !important;
+        box-shadow: var(--w95-raised) !important; font-family: var(--w95-font-text) !important; font-size: 12px; line-height: 1.1; cursor: pointer;
+    }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 button * { color: inherit !important; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-start { flex: none; gap: 6px; padding: 2px 10px; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-start b { font-family: var(--w95-font-ui); font-size: 16px; font-weight: 700; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-sep { flex: none; width: 2px; margin: 2px 0; background: var(--w95-shadow); box-shadow: 1px 0 0 var(--w95-light); }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-items { flex: 1; min-width: 0; display: flex; gap: 4px; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-items button { flex: 1 1 0; flex-direction: column; gap: 0; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 .t95-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 button:is(.active, .open) {
+        box-shadow: var(--w95-pressed) !important; font-weight: 700;
+        background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px !important;
+    }
+    html[data-w95="standard"][data-menu="bottom"] body #task95 button:active { box-shadow: var(--w95-pressed) !important; }
+
+    html[data-w95="standard"][data-menu="bottom"] body #start95-shade.open { display: block; position: fixed; inset: 0; z-index: 901; background: transparent; }
+    html[data-w95="standard"][data-menu="bottom"] body #start95.open {
+        display: flex; position: fixed; left: 3px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 902;
+        width: min(268px, calc(100vw - 8px)); max-height: calc(100vh - 80px); overflow: auto; box-sizing: border-box;
+        background: var(--w95-face); box-shadow: var(--w95-raised), 2px 2px 0 var(--w95-dark); padding: 3px;
+    }
+    #start95 .s95-strip { flex: none; width: 30px; background: linear-gradient(0deg, #000080, #1084d0); display: flex; align-items: flex-end; justify-content: center; padding: 8px 0; }
+    #start95 .s95-strip span { writing-mode: vertical-rl; transform: rotate(180deg); color: #fff; font-family: var(--w95-font-ui); font-size: 20px; letter-spacing: .5px; white-space: nowrap; }
+    #start95 .s95-strip b { font-weight: 700; color: #c0c0c0; }
+    #start95 .s95-list { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #start95 .s95-list hr { margin: 3px 2px; border: 0; border-top: 1px solid var(--w95-shadow); border-bottom: 1px solid var(--w95-light); height: 0; }
+    #start95 .s95-list button {
+        display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 2px 10px 2px 6px; margin: 0; width: 100%;
+        background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--w95-text) !important;
+        font-family: var(--w95-font-text) !important; font-size: 15px; text-align: left; cursor: pointer;
+    }
+    #start95 .s95-list button .material-icons { width: 32px; text-align: center; font-size: 26px; }
+    #start95 .s95-list button:is(:active, :hover, .active) { background: var(--w95-select) !important; color: #fff !important; }
+    #start95 .s95-list button:is(:active, :hover, .active) * { color: #fff !important; }
+}
