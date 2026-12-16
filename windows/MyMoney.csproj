@@ -9,8 +9,8 @@
     <Nullable>disable</Nullable>
     <AssemblyName>MyMoney</AssemblyName>
     <RootNamespace>MyMoneyWin</RootNamespace>
-    <Version>4.16.0</Version>
-    <FileVersion>4.16.0.0</FileVersion>
+    <Version>4.30.0</Version>
+    <FileVersion>4.30.0.0</FileVersion>
     <Product>My Money</Product>
     <Company>Drakkkkon</Company>
     <Copyright>Личное некоммерческое приложение</Copyright>

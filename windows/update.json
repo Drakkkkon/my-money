@@ -1,7 +1,7 @@
 {
-  "version": "4.16.0",
-  "url": "https://github.com/Drakkkkon/maymani/raw/archives/money/MyMoney_Setup_v4.16.0.exe",
-  "sha256": "b2c2337ec0b6eecc90d598292cf19f421e632e92e06e4cc08b031445604cba09",
-  "size": 378884,
-  "notes": "Первая версия My Money для Windows: открывает сайт My Money 4.16.0."
+  "version": "4.30.0",
+  "url": "https://github.com/Drakkkkon/maymani/raw/archives/money/MyMoney_Setup_v4.30.0.exe",
+  "sha256": "92e3d21bf515e382198c57892950194446f919459fd1ef443bf5df969e272acd",
+  "size": 379010,
+  "notes": "Новый вид Windows 95: пиксельные значки меню, светодиодная панель суммы. Открывает сайт My Money 4.30.0."
 }
